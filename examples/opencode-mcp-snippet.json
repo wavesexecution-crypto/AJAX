@@ -1,0 +1,15 @@
+{
+  "$comment": "Illustrative OpenCode MCP snippet for the LOCAL stdio front-end (ajax-mcp). Verify field names against your OpenCode version (`opencode mcp add --help` / current docs) before relying on this — prefer the CLI to register servers. Replace the token; never commit a real one.",
+  "mcp": {
+    "servers": {
+      "ajax": {
+        "type": "local",
+        "command": ["node", "D:\\AJAX\\src\\mcp-stdio.js"],
+        "environment": {
+          "AJAX_BASE_URL": "http://127.0.0.1:8787",
+          "AJAX_API_TOKEN": "REPLACE_WITH_OPERATOR_TOKEN"
+        }
+      }
+    }
+  }
+}

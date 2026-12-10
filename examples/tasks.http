@@ -1,0 +1,101 @@
+### AJAX examples (REST Client / curl equivalents)
+### Replace tokens with your .env.local values. Base: http://127.0.0.1:8787
+
+@base = http://127.0.0.1:8787
+@operator = PASTE_OPERATOR_TOKEN
+@viewer = PASTE_VIEWER_TOKEN
+
+### Health (public, minimal)
+GET {{base}}/health
+
+### Detailed health (viewer+)
+GET {{base}}/api/health?detail=1
+Authorization: Bearer {{viewer}}
+
+### Create a task (operator+) — runs in OpenCode immediately (async)
+POST {{base}}/api/tasks
+Authorization: Bearer {{operator}}
+Content-Type: application/json
+
+{
+  "title": "Read the demo file and report its contents",
+  "instruction": "Read hello.txt in this workspace and reply with exactly the file's contents, nothing else.",
+  "workspace": "D:\\AJAX\\examples\\demo-workspace"
+}
+
+### List tasks (viewer+)
+GET {{base}}/api/tasks?limit=10
+Authorization: Bearer {{viewer}}
+
+### Task summary counts (viewer+)
+GET {{base}}/api/tasks/summary
+Authorization: Bearer {{viewer}}
+
+### Poll a result (viewer+) — replace tsk_… with a real id
+GET {{base}}/api/tasks/tsk_REPLACE_ME/result
+Authorization: Bearer {{viewer}}
+
+### Send a follow-up instruction on the same session (operator+, terminal tasks only)
+POST {{base}}/api/tasks/tsk_REPLACE_ME/instructions
+Authorization: Bearer {{operator}}
+Content-Type: application/json
+
+{ "text": "Now append a second line stating how many words hello.txt contains." }
+
+### Retry a failed task (operator+)
+POST {{base}}/api/tasks/tsk_REPLACE_ME/retry
+Authorization: Bearer {{operator}}
+Content-Type: application/json
+
+{}
+
+### Cancel a task (operator+)
+POST {{base}}/api/tasks/tsk_REPLACE_ME/cancel
+Authorization: Bearer {{operator}}
+Content-Type: application/json
+
+{}
+
+### Live events for one task (SSE; viewer+)
+GET {{base}}/api/tasks/tsk_REPLACE_ME/events
+Authorization: Bearer {{viewer}}
+
+### List OpenCode sessions (viewer+)
+GET {{base}}/api/sessions
+Authorization: Bearer {{viewer}}
+
+### Read a permitted file (viewer+)
+GET {{base}}/api/files/read?path=D%3A%5CAJAX%5Cexamples%5Cdemo-workspace%5Chello.txt
+Authorization: Bearer {{viewer}}
+
+### MCP: initialize (operator token — this is the ChatGPT-facing endpoint)
+POST {{base}}/mcp
+Authorization: Bearer {{operator}}
+Content-Type: application/json
+
+{ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-03-26" } }
+
+### MCP: tools/list
+POST {{base}}/mcp
+Authorization: Bearer {{operator}}
+Content-Type: application/json
+
+{ "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {} }
+
+### MCP: create a task via tool call
+POST {{base}}/mcp
+Authorization: Bearer {{operator}}
+Content-Type: application/json
+
+{
+  "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+  "params": {
+    "name": "ajax_create_task",
+    "arguments": {
+      "title": "MCP demo",
+      "instruction": "Reply with the single word AJAX_OK.",
+      "workspace": "D:\\AJAX\\examples\\demo-workspace",
+      "idempotencyKey": "demo-1"
+    }
+  }
+}

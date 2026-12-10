@@ -1,0 +1,2 @@
+Hello from the AJAX demo workspace.
+This file exists so a first task can read something real.

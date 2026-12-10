@@ -1,0 +1,346 @@
+import { requireRole } from "./auth.js";
+import { validateCreateTask, validateInstruction, validatePagination, validateStatusFilter } from "./validate.js";
+import { LIMITS } from "./validate.js";
+import path from "node:path";
+import fs from "node:fs";
+import { badRequest, forbidden } from "./errors.js";
+
+export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+export const SERVER_NAME = "ajax-bridge";
+export const SERVER_VERSION = "0.1.0";
+
+const MODEL_SCHEMA = {
+  type: "object",
+  properties: {
+    id: { type: "string", description: "Model id in OpenCode (e.g. as shown by `opencode models`)" },
+    providerID: { type: "string", description: "Provider id in OpenCode" },
+    variant: { type: "string" },
+  },
+  required: ["id", "providerID"],
+  additionalProperties: false,
+};
+
+export function workspaceAllowed(workspace, workspaceRoots) {
+  if (!workspace || workspaceRoots.length === 0) return true;
+  const norm = (p) => (process.platform === "win32" ? p.toLowerCase() : p);
+  const w = norm(path.resolve(workspace));
+  return workspaceRoots.some((r) => {
+    const root = norm(path.resolve(r));
+    return w === root || w.startsWith(root + path.sep);
+  });
+}
+
+export function assertWorkspaceUsable(workspace, workspaceRoots) {
+  if (!workspace) return;
+  if (!workspaceAllowed(workspace, workspaceRoots)) {
+    throw forbidden("Workspace is outside AJAX_WORKSPACE_ROOTS");
+  }
+  let stat;
+  try {
+    stat = fs.statSync(workspace);
+  } catch {
+    throw badRequest(`Workspace does not exist: ${workspace}`);
+  }
+  if (!stat.isDirectory()) throw badRequest(`Workspace is not a directory: ${workspace}`);
+}
+
+export const TOOLS = [
+  {
+    name: "ajax_health",
+    description: "Check AJAX server health and OpenCode reachability.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    role: "viewer",
+  },
+  {
+    name: "ajax_create_task",
+    description:
+      "Create a task and queue it for execution in a new (or reused) OpenCode session. Returns the task with its unique id.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string", maxLength: LIMITS.title },
+        instruction: { type: "string", maxLength: LIMITS.instruction, description: "Full instruction for OpenCode" },
+        workspace: { type: "string", description: "Absolute path of the directory OpenCode should work in" },
+        agent: { type: "string", description: "Optional OpenCode agent id; omit to use OpenCode's configured default" },
+        model: MODEL_SCHEMA,
+        timeoutMs: { type: "integer", minimum: 1000, maximum: 7200000 },
+        maxAttempts: { type: "integer", minimum: 1, maximum: 10 },
+        metadata: { type: "object", description: "Opaque JSON object stored with the task (max 8 KB serialized)" },
+        idempotencyKey: { type: "string", description: "Re-submitting with the same key returns the original task instead of a duplicate" },
+      },
+      required: ["title", "instruction"],
+      additionalProperties: false,
+    },
+    role: "operator",
+  },
+  {
+    name: "ajax_list_tasks",
+    description: "List tasks, newest first. Optionally filter by status.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        status: { type: "string", enum: ["queued", "running", "succeeded", "failed", "cancelled"] },
+        limit: { type: "integer", minimum: 1, maximum: 200, default: 50 },
+        offset: { type: "integer", minimum: 0, default: 0 },
+      },
+      additionalProperties: false,
+    },
+    role: "viewer",
+  },
+  {
+    name: "ajax_get_task",
+    description: "Get full task details including history, prompts and (when finished) the result.",
+    inputSchema: {
+      type: "object",
+      properties: { taskId: { type: "string" } },
+      required: ["taskId"],
+      additionalProperties: false,
+    },
+    role: "viewer",
+  },
+  {
+    name: "ajax_get_result",
+    description: "Get a task's execution result (assistant text and tool summary) or its error.",
+    inputSchema: {
+      type: "object",
+      properties: { taskId: { type: "string" } },
+      required: ["taskId"],
+      additionalProperties: false,
+    },
+    role: "viewer",
+  },
+  {
+    name: "ajax_send_instruction",
+    description:
+      "Send a follow-up instruction for a finished task. It runs on the same OpenCode session (context preserved).",
+    inputSchema: {
+      type: "object",
+      properties: { taskId: { type: "string" }, text: { type: "string", maxLength: LIMITS.instructionFollowUp } },
+      required: ["taskId", "text"],
+      additionalProperties: false,
+    },
+    role: "operator",
+  },
+  {
+    name: "ajax_retry_task",
+    description: "Re-queue a failed or cancelled task (re-sends the last prompt).",
+    inputSchema: {
+      type: "object",
+      properties: { taskId: { type: "string" } },
+      required: ["taskId"],
+      additionalProperties: false,
+    },
+    role: "operator",
+  },
+  {
+    name: "ajax_cancel_task",
+    description: "Cancel a queued task, or interrupt a running OpenCode session and mark the task cancelled.",
+    inputSchema: {
+      type: "object",
+      properties: { taskId: { type: "string" } },
+      required: ["taskId"],
+      additionalProperties: false,
+    },
+    role: "operator",
+  },
+  {
+    name: "ajax_list_events",
+    description: "Read task events (newest last). Use afterSeq from a previous call to poll incrementally.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        taskId: { type: "string", description: "Optional: only events for this task" },
+        afterSeq: { type: "integer", minimum: 0, default: 0 },
+        limit: { type: "integer", minimum: 1, maximum: 500, default: 100 },
+      },
+      additionalProperties: false,
+    },
+    role: "viewer",
+  },
+  {
+    name: "ajax_list_sessions",
+    description: "List OpenCode sessions visible to AJAX (may be empty/project-scoped depending on the server).",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    role: "viewer",
+  },
+  {
+    name: "ajax_list_files",
+    description: "List a directory AJAX is permitted to read (task workspace or configured file roots).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: { type: "string", description: "Absolute path, or relative to a permitted root / the task workspace" },
+        taskId: { type: "string", description: "Optional task whose workspace permits the path" },
+      },
+      additionalProperties: false,
+    },
+    role: "viewer",
+  },
+  {
+    name: "ajax_read_file",
+    description: "Read a permitted text/binary file (JSON text, or base64 with encoding flag). Credential-like files are denied.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: { type: "string" },
+        taskId: { type: "string" },
+      },
+      required: ["path"],
+      additionalProperties: false,
+    },
+    role: "viewer",
+  },
+];
+
+const toolByName = new Map(TOOLS.map((t) => [t.name, t]));
+
+export function createToolCallHandler(deps) {
+  const { store, executor, events, fileService, client, config, audit } = deps;
+
+  async function callTool(name, args, actor) {
+    const tool = toolByName.get(name);
+    if (!tool) throw badRequest(`Unknown tool: ${name}`);
+    requireRole(actor, tool.role);
+    const a = args ?? {};
+    switch (name) {
+      case "ajax_health": {
+        const opencode = await client.ping();
+        return { ajax: { status: "ok", service: SERVER_NAME, version: SERVER_VERSION }, opencode };
+      }
+      case "ajax_create_task": {
+        const input = validateCreateTask(a);
+        assertWorkspaceUsable(input.workspace, config.workspaceRoots);
+        const { task, deduplicated } = store.create({ ...input, createdBy: { role: actor.role, keyId: actor.keyId } });
+        store.appendHistory(task, deduplicated ? "task.deduplicated" : "task.created", deduplicated ? "Duplicate submission returned existing task" : "Task created via MCP");
+        events.emit("task.created", { deduplicated, title: task.title }, task.id);
+        audit?.record({ actor, action: "task.create", target: task.id, outcome: deduplicated ? "deduplicated" : "ok", detail: { via: "mcp" } });
+        if (!deduplicated) executor.enqueue(task.id);
+        return { task, deduplicated };
+      }
+      case "ajax_list_tasks": {
+        const { limit, offset } = validatePagination({ limit: a.limit !== undefined ? String(a.limit) : undefined, offset: a.offset !== undefined ? String(a.offset) : undefined });
+        const status = validateStatusFilter(a.status !== undefined ? { status: a.status } : {});
+        const { tasks, total } = store.list({ status, limit, offset });
+        return { tasks, total, limit, offset };
+      }
+      case "ajax_get_task":
+        return { task: store.require(a.taskId) };
+      case "ajax_get_result": {
+        const task = store.require(a.taskId);
+        return { taskId: task.id, status: task.status, result: task.result, error: task.error, finishedAt: task.finishedAt };
+      }
+      case "ajax_send_instruction": {
+        const { text } = validateInstruction({ text: a.text });
+        const task = executor.sendInstruction(a.taskId, text);
+        audit?.record({ actor, action: "task.instruction", target: task.id, outcome: "ok", detail: { text, via: "mcp" } });
+        return { task };
+      }
+      case "ajax_retry_task":
+        return { task: executor.retry(a.taskId) };
+      case "ajax_cancel_task":
+        return { task: await executor.cancel(a.taskId) };
+      case "ajax_list_events": {
+        const afterSeq = Number.isInteger(a.afterSeq) && a.afterSeq >= 0 ? a.afterSeq : 0;
+        const limit = Number.isInteger(a.limit) ? Math.min(Math.max(a.limit, 1), 500) : 100;
+        const all = events.replay(afterSeq, a.taskId ?? undefined);
+        return { events: all.slice(-limit), nextAfterSeq: all.length ? all[all.length - 1].seq : afterSeq };
+      }
+      case "ajax_list_sessions": {
+        const sessions = await client.listSessions(50);
+        let active = {};
+        try {
+          active = await client.activeSessions();
+        } catch {}
+        return { sessions, active };
+      }
+      case "ajax_list_files": {
+        const task = a.taskId ? store.require(a.taskId) : undefined;
+        return fileService.list(a.path ?? ".", task);
+      }
+      case "ajax_read_file": {
+        const task = a.taskId ? store.require(a.taskId) : undefined;
+        const result = fileService.read(a.path, task);
+        audit?.record({ actor, action: "file.read", target: result.path, outcome: "ok", detail: { size: result.size, via: "mcp" } });
+        return result;
+      }
+      default:
+        throw badRequest(`Unknown tool: ${name}`);
+    }
+  }
+
+  return callTool;
+}
+
+/**
+ * Transport-agnostic MCP JSON-RPC handler.
+ * Returns a response object, or null for notifications (no reply).
+ */
+export function createMcpHandler(deps) {
+  const callTool = deps.callTool ?? createToolCallHandler(deps);
+  const audit = deps.audit;
+
+  return async function handleMcpMessage(message, actor) {
+    if (!message || typeof message !== "object" || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
+      return rpcError(message?.id ?? null, -32600, "Invalid Request: expected JSON-RPC 2.0 object with method");
+    }
+    const isNotification = message.id === undefined;
+    try {
+      switch (message.method) {
+        case "initialize": {
+          const requested = message.params?.protocolVersion;
+          const protocolVersion = MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : "2025-03-26";
+          return rpcResult(message.id, {
+            protocolVersion,
+            capabilities: { tools: { listChanged: false } },
+            serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
+            instructions:
+              "AJAX bridges ChatGPT and a local OpenCode server. Create tasks with ajax_create_task, poll ajax_get_result/ajax_list_events, and continue the loop with ajax_send_instruction. ChatGPT reaches this endpoint only through a remote HTTPS MCP connection configured by the operator; it cannot reach a localhost URL directly.",
+          });
+        }
+        case "notifications/initialized":
+        case "notifications/cancelled":
+          return null;
+        case "ping":
+          return rpcResult(message.id, {});
+        case "tools/list":
+          return rpcResult(message.id, {
+            tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
+          });
+        case "tools/call": {
+          const params = message.params ?? {};
+          const name = params.name;
+          const args = params.arguments ?? {};
+          if (typeof name !== "string") return rpcError(message.id, -32602, "Invalid params: tools/call requires a tool name");
+          try {
+            const payload = await callTool(name, args, actor);
+            audit?.record({ actor, action: "mcp.tools/call", target: name, outcome: "ok" });
+            return rpcResult(message.id, {
+              content: [{ type: "text", text: JSON.stringify(payload) }],
+              structuredContent: payload,
+              isError: false,
+            });
+          } catch (err) {
+            audit?.record({ actor, action: "mcp.tools/call", target: name, outcome: "error", detail: { error: String(err?.message ?? err).slice(0, 300) } });
+            return rpcResult(message.id, {
+              content: [{ type: "text", text: `${err?.code ?? "error"}: ${err?.message ?? String(err)}` }],
+              isError: true,
+            });
+          }
+        }
+        default:
+          if (isNotification) return null;
+          return rpcError(message.id, -32601, `Method not found: ${message.method}`);
+      }
+    } catch (err) {
+      if (isNotification) return null;
+      return rpcError(message.id, -32603, `Internal error: ${String(err?.message ?? err).slice(0, 300)}`);
+    }
+  };
+}
+
+function rpcResult(id, result) {
+  return { jsonrpc: "2.0", id: id ?? null, result };
+}
+function rpcError(id, code, message) {
+  return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };
+}

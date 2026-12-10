@@ -1,0 +1,22 @@
+{
+  "name": "ajax-bridge",
+  "version": "0.1.0",
+  "description": "AJAX — AI-to-Developer Communication Bridge between ChatGPT and OpenCode",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "ajax": "./src/cli.js",
+    "ajax-mcp": "./src/mcp-stdio.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js serve",
+    "dev": "node src/cli.js serve",
+    "init": "node src/cli.js init",
+    "doctor": "node src/cli.js doctor",
+    "test": "node --test"
+  }
+}

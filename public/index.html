@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AJAX — AI-to-Developer Communication Bridge</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>AJAX</h1>
+    <p class="subtitle">AI-to-Developer Communication Bridge</p>
+  </div>
+  <div class="connection">
+    <span id="ajaxStatus" class="pill pill-unknown">AJAX: …</span>
+    <span id="opencodeStatus" class="pill pill-unknown">OpenCode: …</span>
+    <form id="tokenForm" class="token-form">
+      <input id="tokenInput" type="password" placeholder="API token" autocomplete="off" aria-label="API token">
+      <button type="submit">Connect</button>
+    </form>
+    <span id="roleLabel" class="hint"></span>
+  </div>
+</header>
+
+<main>
+  <section class="stats" id="statsCards"></section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>New task</h2>
+      <form id="createTaskForm">
+        <label>Title<input id="taskTitle" required maxlength="200" placeholder="e.g. Fix failing auth tests"></label>
+        <label>Instruction<textarea id="taskInstruction" required rows="5" placeholder="Full instruction for OpenCode…"></textarea></label>
+        <label>Workspace (absolute path)<input id="taskWorkspace" placeholder="D:\path\to\project"></label>
+        <div class="row">
+          <label>Agent (optional)<input id="taskAgent" placeholder="OpenCode default"></label>
+          <label>Model ID (optional)<input id="taskModelId" placeholder="omit = OpenCode default"></label>
+          <label>Provider ID<input id="taskModelProvider" placeholder="e.g. anthropic"></label>
+        </div>
+        <div class="row">
+          <label>Max attempts<input id="taskMaxAttempts" type="number" min="1" max="10" value="3"></label>
+          <label>Timeout (minutes)<input id="taskTimeoutMin" type="number" min="1" max="120" value="30"></label>
+        </div>
+        <button type="submit" class="primary">Create &amp; run task</button>
+      </form>
+
+      <h2>OpenCode sessions</h2>
+      <div id="sessionsList" class="muted">Connect with a token to load sessions.</div>
+      <form id="createSessionForm" class="inline-form">
+        <input id="sessionTitle" placeholder="New session title">
+        <input id="sessionWorkspace" placeholder="Workspace (optional)">
+        <button type="submit">New session</button>
+      </form>
+      <div id="sessionActions" hidden>
+        <p class="hint">Selected session: <code id="selectedSessionId"></code></p>
+        <div class="inline-form">
+          <input id="sessionPromptText" placeholder="Prompt this session directly…">
+          <button id="sessionPromptBtn" type="button">Send prompt</button>
+          <button id="sessionInterruptBtn" type="button">Interrupt</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel tasks-panel">
+      <div class="tasks-head">
+        <h2>Active tasks</h2><span id="countActive" class="badge"></span>
+      </div>
+      <div id="activeTasks" class="task-list"></div>
+
+      <div class="tasks-head">
+        <h2>Completed tasks</h2><span id="countCompleted" class="badge"></span>
+      </div>
+      <div id="completedTasks" class="task-list"></div>
+
+      <div class="tasks-head">
+        <h2>Failed / cancelled</h2><span id="countFailed" class="badge"></span>
+      </div>
+      <div id="failedTasks" class="task-list"></div>
+    </section>
+
+    <section class="panel" id="detailPanel" hidden>
+      <h2>Task detail</h2>
+      <div id="taskDetail"></div>
+      <h3>Follow-up instruction</h3>
+      <textarea id="followUpText" rows="3" placeholder="Next instruction for the same OpenCode session…"></textarea>
+      <div class="row buttons">
+        <button id="followUpBtn" class="primary" type="button">Send instruction</button>
+        <button id="retryBtn" type="button">Retry</button>
+        <button id="cancelBtn" type="button">Cancel</button>
+        <button id="interruptBtn" type="button">Interrupt session</button>
+        <button id="deleteBtn" type="button" class="danger">Delete</button>
+      </div>
+      <h3>Result</h3>
+      <pre id="taskResult" class="result-box">—</pre>
+      <h3>History</h3>
+      <div id="taskHistory" class="history"></div>
+      <h3>Live events</h3>
+      <div id="taskEvents" class="history events"></div>
+      <h3>Workspace files</h3>
+      <p class="hint">Permitted roots: <span id="fileRoots"></span></p>
+      <div class="inline-form">
+        <input id="filePathInput" value=".">
+        <button id="fileListBtn" type="button">List</button>
+      </div>
+      <div id="fileList"></div>
+      <pre id="fileContent" class="result-box" hidden></pre>
+    </section>
+  </div>
+
+  <section class="panel" id="auditPanel" hidden>
+    <h2>Audit log (admin)</h2>
+    <div id="auditList"></div>
+  </section>
+</main>
+
+<div id="toasts" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>
