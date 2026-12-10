@@ -59,9 +59,24 @@ Official references:
    (A separate admin key exists only for `tunnel-client admin tunnels …`
    management — never use it for the long-lived daemon.)
 5. Download `tunnel-client` for Windows from the Platform tunnels page or the
-   latest GitHub release (`tunnel-client-runtime-…-windows-amd64.zip`), and
-   put `tunnel-client.exe` on your `PATH` (or call it by full path).
-   Verify: `tunnel-client help quickstart`.
+   latest GitHub release. Use the **full** build
+   (`tunnel-client-v<version>-windows-amd64.zip` — not `…-runtime-…`, which
+   lacks onboarding/profile/doctor/admin commands), verify its SHA256 against
+   the release's `SHA256SUMS.txt`, and put `tunnel-client.exe` on your `PATH`
+   (or call it by full path). Verify: `tunnel-client help quickstart`.
+
+   *Installed on this machine (verified):* full v0.0.22 Windows AMD64 build in
+   `D:\AJAX\tunnel-client\` (`downloads\` + `extracted\tunnel-client.exe`,
+   version `0.0.22+a6b1820911559da47f763c0b5e3651eb63702288`); SHA256 matched
+   both the GitHub API digest and `SHA256SUMS.txt`. The `ajax-local` profile
+   was created with `init --sample sample_mcp_remote_no_auth` in both
+   `~/.config/tunnel-client/` locations this environment resolves
+   (`C:\Users\hp\.config\…` for normal terminals and the session `HOME` copy),
+   pointed at `http://127.0.0.1:8788/mcp` with static-header + discovery-header
+   injection and `oauth_discovery: disabled`. `doctor` passes all local
+   checks; with no `CONTROL_PLANE_API_KEY` set it correctly fails only that
+   credential check — a dummy key also passes `doctor`, which validates
+   format/presence only and must not be read as authentication.
 
 ## Step 1 — Run AJAX locally
 
