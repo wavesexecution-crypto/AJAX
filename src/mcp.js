@@ -5,7 +5,8 @@ import path from "node:path";
 import fs from "node:fs";
 import { badRequest, forbidden } from "./errors.js";
 
-export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+export const MCP_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+export const MCP_DEFAULT_PROTOCOL_VERSION = "2025-11-25";
 export const SERVER_NAME = "ajax-bridge";
 export const SERVER_VERSION = "0.1.0";
 
@@ -199,6 +200,51 @@ export const TOOLS = [
   },
 ];
 
+// Tool metadata for remote clients (ChatGPT): human titles, safety
+// annotations, and an explicit no-OAuth declaration (at the ChatGPT/tunnel
+// boundary AJAX is reached with a locally injected static credential;
+// per-tool AJAX role tokens still apply inside the backend).
+const TOOL_TITLES = {
+  ajax_health: "AJAX health check",
+  ajax_create_task: "Create AJAX task",
+  ajax_list_tasks: "List AJAX tasks",
+  ajax_get_task: "Get AJAX task",
+  ajax_get_result: "Get task result",
+  ajax_send_instruction: "Send follow-up instruction",
+  ajax_retry_task: "Retry task",
+  ajax_cancel_task: "Cancel task",
+  ajax_list_events: "List task events",
+  ajax_list_sessions: "List OpenCode sessions",
+  ajax_get_system_status: "AJAX system status",
+  ajax_list_files: "List permitted files",
+  ajax_read_file: "Read permitted file",
+};
+const READ_ONLY_TOOLS = new Set([
+  "ajax_health", "ajax_list_tasks", "ajax_get_task", "ajax_get_result",
+  "ajax_list_events", "ajax_list_sessions", "ajax_get_system_status",
+  "ajax_list_files", "ajax_read_file",
+]);
+for (const tool of TOOLS) {
+  tool.title = TOOL_TITLES[tool.name] ?? tool.name;
+  tool.annotations = {
+    readOnlyHint: READ_ONLY_TOOLS.has(tool.name),
+    destructiveHint: tool.name === "ajax_cancel_task",
+    openWorldHint: false,
+  };
+  tool._meta = { securitySchemes: [{ type: "noauth" }] };
+}
+
+export function toolListEntry(t) {
+  return {
+    name: t.name,
+    title: t.title,
+    description: t.description,
+    inputSchema: t.inputSchema,
+    annotations: t.annotations,
+    _meta: t._meta,
+  };
+}
+
 const toolByName = new Map(TOOLS.map((t) => [t.name, t]));
 
 export function createToolCallHandler(deps) {
@@ -314,7 +360,7 @@ export function createMcpHandler(deps) {
       switch (message.method) {
         case "initialize": {
           const requested = message.params?.protocolVersion;
-          const protocolVersion = MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : "2025-03-26";
+          const protocolVersion = MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : MCP_DEFAULT_PROTOCOL_VERSION;
           return rpcResult(message.id, {
             protocolVersion,
             capabilities: { tools: { listChanged: false } },
@@ -329,9 +375,7 @@ export function createMcpHandler(deps) {
         case "ping":
           return rpcResult(message.id, {});
         case "tools/list":
-          return rpcResult(message.id, {
-            tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
-          });
+          return rpcResult(message.id, { tools: TOOLS.map(toolListEntry) });
         case "tools/call": {
           const params = message.params ?? {};
           const name = params.name;

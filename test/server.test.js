@@ -244,4 +244,35 @@ test("MCP over HTTP: initialize, tools/list, role-gated tools/call", async (t) =
 
   const unknown = await mcpCall(baseUrl, TOKENS.operator, "no/such/method", {}, 6);
   assert.equal(unknown.json.error.code, -32601);
+
+  // Streamable-HTTP transport compliance for remote (ChatGPT/tunnel) clients:
+  // newest protocol version negotiates, tools carry safety annotations,
+  // GET is 405 (stateless), unsupported version header is 400, foreign
+  // Origin is 403.
+  const init1125 = await mcpCall(baseUrl, TOKENS.operator, "initialize", { protocolVersion: "2025-11-25" }, 8);
+  assert.equal(init1125.json.result.protocolVersion, "2025-11-25");
+  const listTask = list.json.result.tools.find((tool) => tool.name === "ajax_list_tasks");
+  assert.equal(listTask.annotations.readOnlyHint, true);
+  const createTool = list.json.result.tools.find((tool) => tool.name === "ajax_create_task");
+  assert.equal(createTool.annotations.readOnlyHint, false);
+  assert.equal(createTool.title, "Create AJAX task");
+
+  const getMcp = await api(baseUrl, "/mcp", { token: TOKENS.operator });
+  assert.equal(getMcp.status, 405);
+
+  const badVersion = await fetch(`${baseUrl}/mcp`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKENS.operator}`, "Content-Type": "application/json", "MCP-Protocol-Version": "1999-01-01" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "ping", params: {} }),
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(badVersion.status, 400);
+
+  const evilOrigin = await fetch(`${baseUrl}/mcp`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKENS.operator}`, "Content-Type": "application/json", Origin: "https://evil.example" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 10, method: "ping", params: {} }),
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(evilOrigin.status, 403);
 });

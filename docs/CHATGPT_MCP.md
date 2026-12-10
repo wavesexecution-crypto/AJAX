@@ -1,85 +1,187 @@
-# Connecting ChatGPT to AJAX (remote MCP boundary)
+# Connecting ChatGPT to AJAX (Secure MCP Tunnel)
 
 ## The hard fact first
 
-**ChatGPT cannot reach `http://127.0.0.1:8787` on your machine.** ChatGPT
-connectors/MCP servers must be reachable at a public **HTTPS** URL. AJAX is
-designed around that boundary:
+**ChatGPT cannot reach `http://127.0.0.1:<port>` on your machine, and you must
+not expose it directly.** The supported path for a private, localhost MCP
+server is OpenAI's **Secure MCP Tunnel**: a `tunnel-client` process on this
+machine opens an *outbound-only* HTTPS connection to OpenAI, long-polls for
+MCP work, forwards each request to AJAX over loopback, and posts responses
+back. Nothing listens publicly; the REST API, dashboard, file endpoints and
+OpenCode server are never forwarded — only the single `/mcp` endpoint binding
+below exists.
 
 ```
-ChatGPT                      Internet / tunnel            Your machine
-  │                              │                              │
-  │  HTTPS MCP (JSON-RPC)        │                              │
-  ├─────────────────────────────►│  HTTPS tunnel / reverse   ───┼──► AJAX POST /mcp
-  │  Bearer token (operator)     │  proxy (YOU operate this)    │    (auth, roles, audit)
-  │                              │                              │
-  │  ajax_create_task ──────────►│──────────────────────────────►│──► OpenCode session
-  │  ◄──────── ajax_get_result ──│◄──────────────────────────────│◄── execution result
+ChatGPT (workspace)        OpenAI Secure MCP Tunnel         This machine
+  │                              │                                   │
+  │  @AJAX tool call             │  outbound polling (tunnel-client) │
+  ├─────────────────────────────►│◄──────────────────────────────────┤ tunnel-client run
+  │                              │  forwards JSON-RPC over loopback  │
+  │                              ├──────────────────────────────────►│ AJAX POST /mcp (127.0.0.1:<port>)
+  │                              │◄──────────────────────────────────┤   + Authorization: Bearer <AJAX_OPERATOR_TOKEN>
+  │  result                      │                                   │     injected by tunnel-client
+  │◄─────────────────────────────┤                                   │
 ```
 
-AJAX itself only serves plain HTTP MCP on a (loopback-by-default) port. The
-TLS termination and public reachability are provided by infrastructure you
-choose — AJAX never pretends otherwise and never exposes itself directly.
+> **Status:** ChatGPT is **not** connected yet and no tunnel is running.
+> The local side is verified (backend, stateless Streamable-HTTP `/mcp`,
+> protocol-version negotiation, tool annotations, auth/role enforcement).
+> Remaining steps below require your OpenAI Platform/ChatGPT accounts.
+> **Secure MCP Tunnel is for private use/testing only — it does not satisfy
+> public plugin submission**, which would require a stable public HTTPS
+> endpoint instead.
 
-> **Status:** ChatGPT is **not** connected yet. The local side below is
-> verified (backend, HTTP MCP endpoint, OpenCode `ajax` stdio registration);
-> the remaining operator steps are in "Exact remaining steps" at the end of
-> this document. Remote auth is the `Authorization: Bearer …` header over
-> HTTPS — the API token is never placed in a URL (in particular, browser/
-> dashboard SSE uses short-lived `?ticket=` values, not tokens).
+Official references:
+
+- Secure MCP Tunnel: <https://developers.openai.com/api/docs/guides/secure-mcp-tunnels>
+- Add custom MCP server: <https://developers.openai.com/api/docs/guides/custom-mcp-server>
+- tunnel-client (binary + docs): <https://github.com/openai/tunnel-client>
+  (`docs/onboarding.md`, `docs/configuration.md` — start with
+  `tunnel-client help quickstart` on the installed binary; it is authoritative
+  for your version)
+
+## Step 0 — Prerequisites (accounts & permissions, done by you)
+
+1. **ChatGPT workspace** that allows custom MCP servers (developer mode;
+   workspace admin settings may restrict this — ask your admin if missing).
+2. **Platform organization** with tunnel permissions: create/edit requires
+   Tunnels **Read + Manage**; running `tunnel-client` and selecting the tunnel
+   in ChatGPT requires Tunnels **Read + Use** (org-level roles/groups;
+   allow up to ~30 min for a new assignment to propagate).
+3. Create the tunnel at
+   <https://platform.openai.com/settings/organization/tunnels> and note its
+   `tunnel_id` (`tunnel_<32 lowercase alnum>`, optionally with a 4-char
+   namespace segment). **Associate the tunnel with both** your Platform
+   organization **and** the target ChatGPT workspace — a tunnel associated
+   only with a Platform org will not appear in ChatGPT.
+4. Create a restricted **runtime API key** (Platform → API keys) for
+   `tunnel-client` with Tunnels Read + Use. This is `CONTROL_PLANE_API_KEY`.
+   (A separate admin key exists only for `tunnel-client admin tunnels …`
+   management — never use it for the long-lived daemon.)
+5. Download `tunnel-client` for Windows from the Platform tunnels page or the
+   latest GitHub release (`tunnel-client-runtime-…-windows-amd64.zip`), and
+   put `tunnel-client.exe` on your `PATH` (or call it by full path).
+   Verify: `tunnel-client help quickstart`.
 
 ## Step 1 — Run AJAX locally
 
 ```powershell
-cd D:\AJAX
-npm run init     # once: writes .env.local with tokens
-npm start        # http://127.0.0.1:8787/mcp
+AJAX   # any PowerShell terminal: backend + OpenCode online, loopback only
 ```
 
-## Step 2 — Expose it over HTTPS (pick one, operator-run)
+Confirm the 5-line status block, and note the actual port: if 8787 was busy,
+the launcher picked another port and persisted it as `AJAX_PORT` in
+`D:\AJAX\.env.local`. The commands below read it from there. AJAX stays bound
+to `127.0.0.1` — do **not** set `AJAX_ALLOW_REMOTE=1` for tunnel use.
 
-| Option | Notes |
+## Step 2 — Configure tunnel-client for AJAX's `/mcp` (HTTP profile)
+
+Enter secrets locally only (terminal env vars / files below) — never into
+chat, logs, or checked-in config:
+
+```powershell
+$env:CONTROL_PLANE_API_KEY = "<runtime API key from Step 0>"
+$env:CONTROL_PLANE_TUNNEL_ID = "tunnel_<...>"   # from Step 0
+
+# Load the local AJAX operator credential into env WITHOUT printing it.
+# tunnel-client will inject it as a static Authorization header on the
+# loopback hop only (mcp.extra_headers), preserving AJAX authentication.
+$ajaxPort = 8787
+foreach ($line in Get-Content D:\AJAX\.env.local) {
+  if ($line -match '^AJAX_PORT=(\d+)') { $ajaxPort = $Matches[1] }
+  if ($line -match '^AJAX_OPERATOR_TOKEN=(.+)$') {
+    $env:AJAX_OPERATOR_AUTHORIZATION = 'Bearer ' + $Matches[1].Trim()
+  }
+}
+```
+
+Create the profile `~/.config/tunnel-client/ajax-local.yaml`
+(`tunnel-client init --profile ajax-local --tunnel-id $env:CONTROL_PLANE_TUNNEL_ID --mcp-server-url "http://127.0.0.1:$ajaxPort/mcp"`
+creates the skeleton; then set the fields below — `tunnel-client profiles
+edit ajax-local` validates on save):
+
+```yaml
+config_version: 1
+control_plane:
+  tunnel_id: tunnel_0123456789abcdef0123456789abcdef  # your tunnel_id from Step 0
+  api_key: env:CONTROL_PLANE_API_KEY
+health:
+  listen_addr: 127.0.0.1:18080
+mcp:
+  server_urls:
+    - channel: main
+      url: http://127.0.0.1:8788/mcp        # actual AJAX_PORT from .env.local
+  extra_headers:
+    Authorization: env:AJAX_OPERATOR_AUTHORIZATION
+  discovery_extra_headers:
+    Authorization: env:AJAX_OPERATOR_AUTHORIZATION
+  oauth_discovery: disabled                # static-credential server: skip OAuth discovery probes
+```
+
+Why these settings:
+
+- `extra_headers` + `discovery_extra_headers`: every forwarded MCP request
+  **and** tunnel-client's startup/probe requests carry
+  `Authorization: Bearer <AJAX_OPERATOR_TOKEN>` to AJAX on loopback. Values
+  are `env:` references — no secret in the profile file. Connector-forwarded
+  headers override these if present, so use ChatGPT auth = *No authentication*
+  (below) and no Authorization arrives from ChatGPT to override it.
+- `oauth_discovery: disabled`: documented mode for static-credential MCP
+  servers; normal MCP requests still run and AJAX's own auth errors propagate.
+
+Validate, then run (keep this terminal process running while testing):
+
+```powershell
+tunnel-client doctor --profile ajax-local --explain
+tunnel-client run --profile ajax-local
+# readiness (another terminal):
+Invoke-RestMethod http://127.0.0.1:18080/healthz
+Invoke-RestMethod http://127.0.0.1:18080/readyz
+```
+
+Tunnel limits to be aware of: 120 s absolute deadline per MCP request
+(union of queue + execution), 10 MiB serialized envelope, 600 req/min per
+tunnel. AJAX tools fit comfortably: `ajax_create_task` replies immediately
+(work executes asynchronously in OpenCode) and responses are small.
+
+## Step 3 — Add it in ChatGPT (exact dialog values)
+
+Go to **ChatGPT → Plugins → ＋ → Add custom MCP server** and enter:
+
+| Field | Value |
 |---|---|
-| **Cloudflare Tunnel** (`cloudflared tunnel --url http://127.0.0.1:8787`) | No open ports; gives an `https://…trycloudflare.com` (quick) or your named-tunnel domain. Quick tunnels change URL per run — fine for testing. |
-| **Tailscale Funnel** (`tailscale funnel 8787`) | Public HTTPS on your tailnet hostname. |
-| **HTTPS reverse proxy** (Caddy/nginx/Traefik on a VPS or LAN host) | Most control; add rate limiting + your own access policy in front. |
+| Name | `AJAX` |
+| Description | `AI-to-Developer Communication Bridge: ChatGPT plans tasks, the local OpenCode server executes them via AJAX.` |
+| Connection | **Tunnel** — select the tunnel from Step 0 (or paste its `tunnel_id`) |
+| Authentication | **No authentication** |
 
-Whichever you pick, the public URL path must forward to AJAX's `/mcp`
-(e.g. `https://ajax.example.com/mcp` → `http://127.0.0.1:8787/mcp`).
+Then review the risk warning, select **I understand and want to continue**,
+and **Create as a plugin**. Find it in your plugins and **Install** it.
+Authentication note: “No authentication” applies at the ChatGPT↔OpenAI
+boundary. The local hop is still authenticated (tunnel-client injects the
+AJAX operator Bearer header, above), the tunnel endpoint is gated by your
+ChatGPT workspace + tunnel permissions, and AJAX role checks still apply per
+tool. Do not put any AJAX token in a URL — none is needed anywhere in this flow.
 
-## Step 3 — Allow remote binding only if needed
+Verify the real connection (only this counts as “connected”):
 
-If the tunnel/proxy runs on the same machine and forwards to loopback, AJAX
-can stay bound to `127.0.0.1` — **recommended**. Only if AJAX must bind a
-non-loopback interface:
+1. In a new ChatGPT chat, type `@` and select **AJAX**.
+2. Ask: *“Use the AJAX `ajax_get_system_status` tool and report the result.”*
+   Expect `opencode.ok: true` — discovery and a tool call both traversed the tunnel.
+3. Then: *“Use AJAX to create a task in `D:\AJAX\examples\demo-workspace`:
+   read `hello.txt` and reply with its exact contents. Poll
+   `ajax_get_result` until it finishes and show me the result.”*
+   Write tools may prompt for confirmation in ChatGPT (read tools are marked
+   `readOnlyHint`). Only after step 2/3 succeed observably is ChatGPT connected.
 
-```dotenv
-AJAX_HOST=0.0.0.0
-AJAX_ALLOW_REMOTE=1
-```
-
-AJAX refuses non-loopback binds without that flag, and refuses insecure-dev
-mode off loopback. See [`SECURITY.md`](SECURITY.md) before doing this.
-
-## Step 4 — Register it in ChatGPT
-
-In ChatGPT (developer mode / connectors settings), add a custom MCP server /
-connector:
-
-- **URL:** `https://your-host/mcp`
-- **Authentication:** bearer/API-key header: `Authorization: Bearer <OPERATOR_TOKEN>`
-  (use the **operator** role token — ChatGPT needs to create tasks and send
-  instructions. Use a **viewer** token instead if you want a read-only
-  ChatGPT integration: it can list/get results and files, but `ajax_create_task`
-  and `ajax_send_instruction` will be denied.)
-
-Then ask ChatGPT to call `ajax_health` to verify the connection.
+If the tunnel doesn't appear in the dialog: check workspace association
+(Step 0.3), your Tunnels **Use** permission, and that `tunnel-client run` is
+still healthy (`/readyz`); re-run `tunnel-client doctor --profile ajax-local
+--explain`. Troubleshooting: <https://developers.openai.com/api/docs/guides/secure-mcp-tunnels#troubleshooting>.
 
 ## The ChatGPT ↔ OpenCode loop (how to prompt it)
 
-Give ChatGPT a system/standing instruction like:
-
-> You are the planner. Use AJAX tools to drive work in OpenCode.
+> You are the planner. Use the AJAX plugin's tools to drive work in OpenCode.
 > 1. `ajax_create_task` with a precise instruction and the workspace path.
 > 2. Poll `ajax_list_events` / `ajax_get_result` until the task is terminal.
 > 3. Evaluate the result (also read files with `ajax_read_file` when needed).
@@ -87,11 +189,8 @@ Give ChatGPT a system/standing instruction like:
 >    (same OpenCode session — context is preserved).
 > 5. Stop when the objective is met and summarize diffs/results for me.
 
-Notes for the planner:
-
-- Results arrive as assistant text + a tool-execution summary
-  (`result.tools`). Ask OpenCode in the instruction to end with a concise
-  summary of what changed — that text is what you will evaluate.
+- Results arrive as assistant text + a tool-execution summary (`result.tools`).
+  Ask OpenCode in the instruction to end with a concise summary of what changed.
 - Long tasks: poll `ajax_list_events` with `afterSeq` instead of sleeping.
 - `ajax_create_task` accepts `idempotencyKey` — reuse it when retrying a
   submission you are unsure landed.
@@ -100,48 +199,25 @@ Notes for the planner:
 
 ## Local MCP hosts (no tunnel needed)
 
-For OpenCode itself or other local MCP clients, use the stdio front-end —
-it forwards to the same `/mcp` handler over loopback:
+OpenCode already has AJAX registered globally (`opencode mcp list` → `ajax`)
+via the stdio front-end, which forwards to the same `/mcp` handler over
+loopback and auto-starts the backend on first use if needed. No tunnel
+configuration affects that path.
 
-```powershell
-# env for the MCP client process:
-AJAX_BASE_URL=http://127.0.0.1:8787
-AJAX_API_TOKEN=<operator token>
-node D:\AJAX\src\mcp-stdio.js     # binary name: ajax-mcp
-```
+## Security checklist before running the tunnel
 
-Registering with OpenCode: prefer its CLI (`opencode mcp add …`, see
-`opencode mcp --help` on your version) over hand-editing config, and supply
-the command/env above. (Illustrative V2-style snippet in
-`examples/opencode-mcp-snippet.json` — verify field names against your
-OpenCode version's docs/schema before relying on it.)
-
-## Exact remaining steps to connect ChatGPT
-
-1. Run `AJAX` in PowerShell (backend + dedicated OpenCode server online,
-   loopback only) and confirm the 5-line status block.
-2. Expose loopback AJAX over HTTPS with your tunnel/reverse proxy, e.g.
-   `cloudflared tunnel --url http://127.0.0.1:<AJAX_PORT>` (port from
-   `.env.local` — the launcher may have moved it if 8787 was busy), forwarding
-   `/mcp` to AJAX. AJAX itself stays bound to loopback.
-3. In ChatGPT developer-mode connector settings, add an MCP server:
-   URL `https://<your-host>/mcp`, authentication header
-   `Authorization: Bearer <AJAX_OPERATOR_TOKEN>` (dedicated token; viewer
-   token for read-only).
-4. Ask ChatGPT to call `ajax_get_system_status` (or `ajax_health`) and
-   confirm it reports the bridge/OpenCode reachable — only then is ChatGPT
-   actually connected. Nothing in steps 1–3 has been done from AJAX's side;
-   no tunnel is running by default.
-
-## Security checklist before exposing `/mcp`
-
-- [ ] Use a dedicated **operator** token for ChatGPT (rotate it independently
-      of your dashboard/admin tokens; never reuse a personal token).
-- [ ] HTTPS only in front of AJAX; keep AJAX bound to loopback behind the proxy.
-- [ ] Restrict `AJAX_WORKSPACE_ROOTS` to the project directories ChatGPT may
-      target, and `AJAX_FILE_ROOTS` to what it may read.
-- [ ] Remember: whoever holds the operator token can create tasks that make
-      OpenCode edit/run things in those workspaces, subject to OpenCode's
-      own permission config. Treat the token like a deploy key.
-- [ ] Review `data/audit.jsonl` (`GET /api/audit`, admin) periodically.
-- [ ] Rotate tokens by generating new ones in `.env.local` and restarting AJAX.
+- [ ] AJAX bound to loopback (`AJAX_HOST=127.0.0.1`, `AJAX_ALLOW_REMOTE` unset);
+      only `/mcp` is bound into the tunnel profile — never `/api/*`, dashboard,
+      files, or the OpenCode port.
+- [ ] Runtime API key for `tunnel-client` is restricted (Tunnels Read + Use
+      only) and kept in env/secret storage — never the admin key.
+- [ ] The injected credential is the AJAX **operator** token (dedicated values
+      in `.env.local`); a viewer token limits ChatGPT to read-only tools.
+      Treat it like a deploy key and rotate it by editing `.env.local` + `AJAX` restart.
+- [ ] Restrict `AJAX_WORKSPACE_ROOTS` to directories ChatGPT may target and
+      `AJAX_FILE_ROOTS` to what it may read.
+- [ ] Remember: an operator token can make OpenCode edit/run things in those
+      workspaces, subject to OpenCode's own permission config and ChatGPT's
+      write-confirmation prompts. Review `data/audit.jsonl` periodically.
+- [ ] Stop the tunnel with Ctrl+C in its terminal when not testing; nothing
+      is exposed while it (or AJAX) is stopped.

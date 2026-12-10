@@ -15,7 +15,7 @@ import fs from "node:fs";
 import readline from "node:readline";
 import path from "node:path";
 import { loadEnvFile, PROJECT_ROOT } from "./config.js";
-import { MCP_PROTOCOL_VERSIONS, SERVER_NAME, SERVER_VERSION, TOOLS } from "./mcp.js";
+import { MCP_DEFAULT_PROTOCOL_VERSION, MCP_PROTOCOL_VERSIONS, SERVER_NAME, SERVER_VERSION, TOOLS, toolListEntry } from "./mcp.js";
 
 loadEnvFile(path.join(PROJECT_ROOT, ".env.local"));
 loadEnvFile(path.join(PROJECT_ROOT, ".env"));
@@ -124,7 +124,7 @@ function handleLocal(message) {
   switch (message.method) {
     case "initialize": {
       const requested = message.params?.protocolVersion;
-      const protocolVersion = MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : "2025-03-26";
+      const protocolVersion = MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : MCP_DEFAULT_PROTOCOL_VERSION;
       return rpcResult(message.id, {
         protocolVersion,
         capabilities: { tools: { listChanged: false } },
@@ -136,9 +136,7 @@ function handleLocal(message) {
     case "ping":
       return rpcResult(message.id, {});
     case "tools/list":
-      return rpcResult(message.id, {
-        tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
-      });
+      return rpcResult(message.id, { tools: TOOLS.map(toolListEntry) });
     default:
       return undefined; // not handled locally
   }

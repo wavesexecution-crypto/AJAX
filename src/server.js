@@ -4,7 +4,7 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { authenticate, hashToken, requireRole } from "./auth.js";
 import { AjaxError, badRequest, forbidden, notFound, unauthorized } from "./errors.js";
-import { assertWorkspaceUsable, createMcpHandler, SERVER_NAME, SERVER_VERSION, TOOLS } from "./mcp.js";
+import { assertWorkspaceUsable, createMcpHandler, MCP_PROTOCOL_VERSIONS, SERVER_NAME, SERVER_VERSION, TOOLS } from "./mcp.js";
 import { validateCreateTask, validateInstruction, validatePagination, validateStatusFilter, LIMITS } from "./validate.js";
 
 const STATIC_FILES = new Map([
@@ -149,19 +149,46 @@ export function createApp(deps) {
         return sendJson(res, 200, { status: "ok", service: SERVER_NAME, version: SERVER_VERSION });
       }
 
-      // --- MCP over HTTP (Streamable HTTP style, stateless JSON-RPC) ---
+      // --- MCP over HTTP (Streamable HTTP, stateless JSON responses) ---
       if (pathname === "/mcp") {
+        // DNS-rebinding guard (MCP transport spec): reject cross-origin
+        // browser requests. Non-browser clients (ChatGPT via tunnel-client,
+        // OpenCode, curl) send no Origin or a loopback/same-host one.
+        const origin = req.headers.origin;
+        if (origin) {
+          let originOk = false;
+          try {
+            const o = new URL(origin);
+            const hostName = String(req.headers.host ?? "").replace(/:\d+$/, "").replace(/^\[/, "").replace(/\]$/, "");
+            originOk =
+              ["127.0.0.1", "localhost", "::1"].includes(o.hostname) || o.hostname === hostName;
+          } catch {}
+          if (!originOk) {
+            return sendJson(res, 403, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Forbidden Origin" } });
+          }
+        }
         const actor = requireActor(req, url);
-        if (method === "GET") {
-          return sendJson(res, 200, {
-            name: SERVER_NAME,
-            version: SERVER_VERSION,
-            transport: "streamable-http (stateless JSON-RPC 2.0 over POST)",
-            tools: TOOLS.map((t) => t.name),
+        if (method !== "POST") {
+          // Stateless server: no standalone SSE stream (spec: GET must be
+          // text/event-stream or 405; DELETE session termination may be 405).
+          return sendJson(res, 405, {
+            jsonrpc: "2.0",
+            id: null,
+            error: { code: -32601, message: "Method not allowed: stateless MCP endpoint accepts POST only" },
           });
         }
-        if (method !== "POST") throw new AjaxError(405, "method_not_allowed", "Only GET and POST are supported on /mcp");
         const body = await readJsonBody(req);
+        // MCP-Protocol-Version header (2025-11-25 transport): reject
+        // unsupported versions on non-initialize requests with 400.
+        const protoHeader = req.headers["mcp-protocol-version"];
+        const isInitialize = !Array.isArray(body) && body?.method === "initialize";
+        if (protoHeader && !isInitialize && !MCP_PROTOCOL_VERSIONS.includes(String(protoHeader))) {
+          return sendJson(res, 400, {
+            jsonrpc: "2.0",
+            id: null,
+            error: { code: -32602, message: `Unsupported MCP-Protocol-Version: ${String(protoHeader)}` },
+          });
+        }
         if (Array.isArray(body)) {
           const responses = [];
           for (const msg of body) {
@@ -534,7 +561,7 @@ export const OPENAPI = {
     "/api/config": { get: { summary: "Safe config summary, no secrets (admin)", responses: { 200: { description: "Config" } } } },
     "/mcp": {
       post: { summary: "Remote MCP endpoint: JSON-RPC 2.0 (initialize, tools/list, tools/call, ping). This is the ChatGPT-facing boundary; expose it only over HTTPS via operator-run tunnel/proxy.", responses: { 200: { description: "JSON-RPC response" } } },
-      get: { summary: "MCP endpoint info (auth required)", responses: { 200: { description: "Info" } } },
+      get: { summary: "Stateless endpoint: GET returns 405 (no standalone SSE stream)", responses: { 405: { description: "Method not allowed" } } },
     },
   },
   components: {
