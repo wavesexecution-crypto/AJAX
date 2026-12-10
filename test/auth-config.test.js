@@ -48,6 +48,22 @@ test("config rejects missing tokens, short tokens, and non-loopback without opt-
   assert.equal(isLoopbackHost("192.168.1.5"), false);
 });
 
+test("config rejects invalid numeric settings instead of storing NaN/negative values", () => {
+  const base = { AJAX_HOST: "127.0.0.1", AJAX_ADMIN_TOKEN: "admin-token-123456789" };
+  for (const [key, value] of [
+    ["AJAX_MAX_CONCURRENT", "abc"],
+    ["AJAX_MAX_CONCURRENT", "0"],
+    ["AJAX_TASK_TIMEOUT_MS", "-5"],
+    ["AJAX_MAX_FILE_BYTES", "xyz"],
+  ]) {
+    assert.throws(
+      () => loadConfig({ env: { ...base, [key]: value } }),
+      (err) => err.code === "config_error" && err.details.some((d) => d.includes(key)),
+      `${key}=${value} must be rejected`
+    );
+  }
+});
+
 test("config allows insecure dev only on loopback with explicit flag", () => {
   const cfg = loadConfig({ env: { AJAX_HOST: "127.0.0.1", AJAX_ALLOW_INSECURE_DEV: "1" } });
   assert.equal(cfg.insecureDev, true);

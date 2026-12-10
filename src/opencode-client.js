@@ -358,8 +358,11 @@ export class FakeOpenCodeClient {
     }
   }
 
-  async listMessages(sessionID) {
-    return [...this._require(sessionID).messages];
+  async listMessages(sessionID, { limit = 100, order = "asc" } = {}) {
+    // Mirror the real API: asc returns the oldest `limit`, desc the newest.
+    const all = [...this._require(sessionID).messages];
+    const ordered = order === "desc" ? all.reverse() : all;
+    return ordered.slice(0, limit);
   }
 
   async interrupt(sessionID) {

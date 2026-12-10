@@ -93,6 +93,21 @@ test("cancel of a queued task prevents execution", async (t) => {
   assert.equal(client.sessions.size, 0, "no OpenCode session should be created for a cancelled queued task");
 });
 
+test("executor captures the reply on sessions with more messages than one page (200)", async (t) => {
+  const { tmp, store, executor, client } = await makeExecutor(t);
+  const session = await client.createSession({ title: "long session", workspace: tmp });
+  const entry = client.sessions.get(session.id);
+  for (let i = 0; i < 250; i++) {
+    entry.messages.push({ id: `msg_seed${i}`, type: i % 2 ? "assistant" : "user", text: `seed ${i}`, content: [], time: { created: Date.now() - 10000 } });
+  }
+  const { task } = store.create({ title: "Long session task", instruction: "final prompt on a long session" });
+  store.update(task.id, (x) => { x.sessionID = session.id; });
+  executor.enqueue(task.id);
+  const done = await executor.whenSettled(task.id, 5000);
+  assert.equal(done.status, "succeeded");
+  assert.match(done.result.text, /final prompt on a long session/);
+});
+
 test("sending instruction while running is rejected", async (t) => {
   const { store, executor } = await makeExecutor(t);
   const { task } = store.create({ title: "Busy", instruction: "work" });

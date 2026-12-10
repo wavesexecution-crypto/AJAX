@@ -118,6 +118,36 @@ test("SSE replays task events including success", async (t) => {
   assert.match(buf, /task\.succeeded/);
 });
 
+test("SSE frames are unnamed so browser EventSource.onmessage fires", async (t) => {
+  const { baseUrl, tmp } = await makeServer(t);
+  const created = await api(baseUrl, "/api/tasks", {
+    token: TOKENS.operator, method: "POST",
+    body: { title: "EventSource", instruction: "stream via eventsource", workspace: tmp },
+  });
+  const taskId = created.json.task.id;
+  await waitFor(async () => (await api(baseUrl, `/api/tasks/${taskId}`, { token: TOKENS.viewer })).json.task.status === "succeeded");
+
+  const res = await fetch(`${baseUrl}/api/tasks/${taskId}/events?token=${TOKENS.viewer}`, {
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(res.status, 200);
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let raw = "";
+  const deadline = Date.now() + 4000;
+  while (Date.now() < deadline && !raw.includes('"task.succeeded"')) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    raw += decoder.decode(value, { stream: true });
+  }
+  await reader.cancel().catch(() => {});
+  assert.match(raw, /task\.created/);
+  assert.match(raw, /task\.succeeded/);
+  // Browsers only dispatch unnamed frames to EventSource.onmessage; a named
+  // `event:` line would silently break dashboard live updates.
+  assert.ok(!/(^|\n)event:/.test(raw), "SSE frames must not carry an event: line");
+});
+
 test("file endpoints enforce roots and sensitive-file denial; sessions proxy works", async (t) => {
   const { baseUrl, tmp } = await makeServer(t);
   fs.writeFileSync(path.join(tmp, "note.txt"), "permitted content", "utf8");

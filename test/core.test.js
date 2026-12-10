@@ -85,6 +85,21 @@ test("FileService: containment, sensitive files, size cap, binary detection", as
   assert.equal(svc2.read("hello.txt", { workspace: tmp }).content, "hello ajax");
 });
 
+test("FileService never serves AJAX runtime state under a permitted root", async (t) => {
+  const tmp = await makeTmpDir(t);
+  const dataDir = path.join(tmp, "data");
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.writeFileSync(path.join(dataDir, "tasks.json"), '{"secret":"store"}', "utf8");
+  fs.writeFileSync(path.join(tmp, "ok.txt"), "fine", "utf8");
+  // No explicit file roots: falls back to the AJAX tree (tmp here), which contains data/.
+  const svc = new FileService({ fileRoots: [], rootDir: tmp, maxFileBytes: 1024, dataDir });
+  assert.equal(svc.read("ok.txt").content, "fine");
+  assert.throws(() => svc.read("data/tasks.json"), (e) => e.code === "file_access_denied");
+  assert.throws(() => svc.list("data"), (e) => e.code === "file_access_denied");
+  const listed = svc.list(".");
+  assert.ok(!listed.entries.some((e) => e.name === "data"), "protected dirs must be hidden from listings");
+});
+
 function osTmp() {
   return process.env.TMPDIR ?? process.env.TEMP ?? "C:\\Windows\\Temp";
 }

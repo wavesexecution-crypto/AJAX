@@ -63,8 +63,9 @@ never throw at the API layer once the task exists.
 | `GET /api/events` | viewer+ | All events |
 | `GET /api/tasks/:id/events` | viewer+ | Events for one task (404 if task missing) |
 
-- `Content-Type: text/event-stream`; each frame:
-  `id: <seq>\nevent: <type>\ndata: {"seq":…,"ts":…,"type":…,"taskId":…,"data":{…}}\n\n`
+- `Content-Type: text/event-stream`; each frame is unnamed (so
+  `EventSource.onmessage` fires in browsers):
+  `id: <seq>\ndata: {"seq":…,"ts":…,"type":…,"taskId":…,"data":{…}}\n\n`
 - Replay: connect with `Last-Event-ID: <seq>` header (or `?after=<seq>`) to
   resume; without it, buffered history (last 1000 events) is replayed.
 - Browsers' `EventSource` cannot set headers — `?token=<token>` (or

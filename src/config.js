@@ -115,6 +115,11 @@ export function loadConfig(opts = {}) {
     }
   }
 
+  // Parse numeric settings before the issues check so invalid values fail closed.
+  const maxConcurrent = parsePositiveInt(env.AJAX_MAX_CONCURRENT, 2, "AJAX_MAX_CONCURRENT", issues);
+  const taskTimeoutMs = parsePositiveInt(env.AJAX_TASK_TIMEOUT_MS, 1800000, "AJAX_TASK_TIMEOUT_MS", issues);
+  const maxFileBytes = parsePositiveInt(env.AJAX_MAX_FILE_BYTES, 1048576, "AJAX_MAX_FILE_BYTES", issues);
+
   if (issues.length > 0) throw configError("Invalid AJAX configuration", issues);
 
   return {
@@ -125,9 +130,9 @@ export function loadConfig(opts = {}) {
     insecureDev,
     tokens,
     dataDir,
-    maxConcurrent: parsePositiveInt(env.AJAX_MAX_CONCURRENT, 2, "AJAX_MAX_CONCURRENT", issues),
-    taskTimeoutMs: parsePositiveInt(env.AJAX_TASK_TIMEOUT_MS, 1800000, "AJAX_TASK_TIMEOUT_MS", issues),
-    maxFileBytes: parsePositiveInt(env.AJAX_MAX_FILE_BYTES, 1048576, "AJAX_MAX_FILE_BYTES", issues),
+    maxConcurrent,
+    taskTimeoutMs,
+    maxFileBytes,
     fileRoots: parsePathList(env.AJAX_FILE_ROOTS),
     workspaceRoots: parsePathList(env.AJAX_WORKSPACE_ROOTS),
     opencode: {

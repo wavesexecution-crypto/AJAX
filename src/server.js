@@ -93,7 +93,9 @@ export function createApp(deps) {
     });
     const writeEvent = (event) => {
       if (res.writableEnded) return;
-      res.write(`id: ${event.seq}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+      // No `event:` line: named SSE events do not fire EventSource.onmessage,
+      // which is what browser/dashboard clients listen on. The type is in data.
+      res.write(`id: ${event.seq}\ndata: ${JSON.stringify(event)}\n\n`);
     };
     for (const event of events.replay(afterSeq, taskId)) writeEvent(event);
     const unsubscribe = events.subscribe(writeEvent, { taskId });

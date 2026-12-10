@@ -13,7 +13,21 @@ function isContained(child, root) {
 
 export class FileService {
   constructor(config) {
-    this.config = config; // {fileRoots, rootDir, maxFileBytes}
+    this.config = config; // {fileRoots, rootDir, maxFileBytes, dataDir?}
+  }
+
+  /**
+   * AJAX runtime state that must never be served through file endpoints,
+   * even when a permitted root contains it (e.g. the default AJAX-tree root):
+   * the configured data dir, plus the conventional <root>/data and <root>/.git.
+   */
+  protectedRoots() {
+    const candidates = [this.config.dataDir, this.config.rootDir && path.join(this.config.rootDir, "data"), this.config.rootDir && path.join(this.config.rootDir, ".git")];
+    return [...new Set(candidates.filter(Boolean).map((r) => path.resolve(r)))];
+  }
+
+  _isProtected(p) {
+    return this.protectedRoots().some((r) => isContained(p, r));
   }
 
   /** roots(taskContext): configured roots + task workspace; falls back to AJAX's own tree. */
@@ -33,6 +47,7 @@ export class FileService {
     const denied = () =>
       new AjaxError(403, "file_access_denied", `Path is outside the permitted roots or is a sensitive file: ${input}`);
     this._assertNotSensitive(abs, denied);
+    if (this._isProtected(abs)) throw denied();
     if (!roots.some((r) => isContained(abs, r))) throw denied();
     let real;
     try {
@@ -41,6 +56,7 @@ export class FileService {
       throw new AjaxError(404, "file_not_found", `Path does not exist: ${input}`);
     }
     this._assertNotSensitive(real, denied);
+    if (this._isProtected(real)) throw denied();
     // Symlink escape check: the real location must also be inside a real root.
     const realRoots = roots.map((r) => {
       try {
@@ -61,7 +77,11 @@ export class FileService {
     const dir = this.resolveContained(input, task);
     const stat = fs.statSync(dir);
     if (!stat.isDirectory()) throw badRequest('Query "path" must be a directory for listing');
-    const entries = fs.readdirSync(dir, { withFileTypes: true }).slice(0, 500).map((e) => {
+    const entries = fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter((e) => !this._isProtected(path.join(dir, e.name)))
+      .slice(0, 500)
+      .map((e) => {
       const full = path.join(dir, e.name);
       let size = null;
       let modifiedAt = null;

@@ -59,6 +59,10 @@ token. Use a viewer token for read-only integrations.
   `id_ed25519*`, anything containing `credential` or `secret`.
 - Reads capped at `AJAX_MAX_FILE_BYTES` (default 1 MiB, 413 beyond);
   listings capped at 500 entries. Every read and every denial is audited.
+- AJAX's own runtime state is never served, even when a permitted root
+  contains it: the configured data directory (`AJAX_DATA_DIR`, which holds
+  `tasks.json`/`audit.jsonl`), `<project>/data`, and `<project>/.git` are
+  always denied and hidden from listings.
 - Workspaces: if `AJAX_WORKSPACE_ROOTS` is set, task workspaces must be
   inside it (403 otherwise) and must exist as directories. If unset, any
   existing absolute directory is accepted — appropriate for a personal

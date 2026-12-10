@@ -24,6 +24,7 @@ export function buildRuntime(config) {
     fileRoots: config.fileRoots,
     rootDir: config.rootDir,
     maxFileBytes: config.maxFileBytes,
+    dataDir: config.dataDir,
   });
   const app = createApp({ config, store, events, audit, client, executor, fileService });
   return { config, events, store, audit, client, executor, fileService, app };

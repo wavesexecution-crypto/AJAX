@@ -179,13 +179,22 @@ export class TaskExecutor {
       const sessionID = await this._ensureSession(task);
       if (this.store.get(taskId)?.status === "cancelled") return;
       const promptText = task.prompts[task.prompts.length - 1].text;
-      const beforeCount = (await this.client.listMessages(sessionID, { limit: 200, order: "asc" })).length;
+      // Anchor on the newest message id before prompting. Counting an
+      // asc-limited page breaks once a session exceeds the page size:
+      // asc pages return the OLDEST messages, so slice(count) loses the reply.
+      const beforeLastId = (await this.client.listMessages(sessionID, { limit: 1, order: "desc" }))[0]?.id ?? null;
+      const promptSentAt = Date.now();
       await this.client.prompt(sessionID, promptText);
       await this._waitForCompletion(sessionID, deadline);
       if (this.store.get(taskId)?.status === "cancelled") return;
 
-      const messages = await this.client.listMessages(sessionID, { limit: 200, order: "asc" });
-      const fresh = messages.slice(beforeCount);
+      const recentDesc = await this.client.listMessages(sessionID, { limit: 200, order: "desc" });
+      const recent = [...recentDesc].reverse();
+      const anchorIdx = beforeLastId ? recent.findIndex((m) => m.id === beforeLastId) : -1;
+      const fresh =
+        anchorIdx >= 0
+          ? recent.slice(anchorIdx + 1)
+          : recent.filter((m) => (m.time?.created ?? 0) >= promptSentAt - 2000);
       const extracted = extractAssistantResult(fresh);
       if (!extracted.hasAssistant) {
         throw new AjaxError(502, "opencode_error", "OpenCode finished without an assistant reply");
