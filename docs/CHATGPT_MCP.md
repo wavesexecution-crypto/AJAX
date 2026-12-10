@@ -21,6 +21,13 @@ AJAX itself only serves plain HTTP MCP on a (loopback-by-default) port. The
 TLS termination and public reachability are provided by infrastructure you
 choose — AJAX never pretends otherwise and never exposes itself directly.
 
+> **Status:** ChatGPT is **not** connected yet. The local side below is
+> verified (backend, HTTP MCP endpoint, OpenCode `ajax` stdio registration);
+> the remaining operator steps are in "Exact remaining steps" at the end of
+> this document. Remote auth is the `Authorization: Bearer …` header over
+> HTTPS — the API token is never placed in a URL (in particular, browser/
+> dashboard SSE uses short-lived `?ticket=` values, not tokens).
+
 ## Step 1 — Run AJAX locally
 
 ```powershell
@@ -108,6 +115,23 @@ Registering with OpenCode: prefer its CLI (`opencode mcp add …`, see
 the command/env above. (Illustrative V2-style snippet in
 `examples/opencode-mcp-snippet.json` — verify field names against your
 OpenCode version's docs/schema before relying on it.)
+
+## Exact remaining steps to connect ChatGPT
+
+1. Run `AJAX` in PowerShell (backend + dedicated OpenCode server online,
+   loopback only) and confirm the 5-line status block.
+2. Expose loopback AJAX over HTTPS with your tunnel/reverse proxy, e.g.
+   `cloudflared tunnel --url http://127.0.0.1:<AJAX_PORT>` (port from
+   `.env.local` — the launcher may have moved it if 8787 was busy), forwarding
+   `/mcp` to AJAX. AJAX itself stays bound to loopback.
+3. In ChatGPT developer-mode connector settings, add an MCP server:
+   URL `https://<your-host>/mcp`, authentication header
+   `Authorization: Bearer <AJAX_OPERATOR_TOKEN>` (dedicated token; viewer
+   token for read-only).
+4. Ask ChatGPT to call `ajax_get_system_status` (or `ajax_health`) and
+   confirm it reports the bridge/OpenCode reachable — only then is ChatGPT
+   actually connected. Nothing in steps 1–3 has been done from AJAX's side;
+   no tunnel is running by default.
 
 ## Security checklist before exposing `/mcp`
 

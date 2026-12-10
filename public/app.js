@@ -201,12 +201,49 @@ async function refreshTaskDetail() {
   }
 }
 
+// EventSource cannot send Authorization headers, and the API token must
+// never appear in a URL. Exchange it (via header-authenticated fetch) for a
+// short-lived SSE ticket and put only that ticket in the stream URL.
+let sseTicket = null;
+let sseTicketExpiresAt = 0;
+async function getSseTicket(force = false) {
+  if (!force && sseTicket && Date.now() < sseTicketExpiresAt - 10000) return sseTicket;
+  const issued = await api("/api/sse-ticket", { method: "POST", body: "{}" });
+  sseTicket = issued.ticket;
+  sseTicketExpiresAt = Date.now() + issued.expiresInSeconds * 1000;
+  return sseTicket;
+}
+
+async function openSse(path, onEvent) {
+  if (!token) return null;
+  let ticket;
+  try {
+    ticket = await getSseTicket();
+  } catch {
+    return null; // polling refresh remains as fallback
+  }
+  const es = new EventSource(`${path}?ticket=${encodeURIComponent(ticket)}`);
+  es.onmessage = onEvent;
+  let refreshed = false;
+  es.onerror = () => {
+    if (!refreshed && es.readyState === EventSource.CLOSED) {
+      refreshed = true;
+      getSseTicket(true)
+        .then((fresh) => {
+          es.close();
+          const replacement = new EventSource(`${path}?ticket=${encodeURIComponent(fresh)}`);
+          replacement.onmessage = onEvent;
+        })
+        .catch(() => {});
+    }
+  };
+  return es;
+}
+
 let taskEventSource = null;
-function connectTaskEvents(taskId) {
+async function connectTaskEvents(taskId) {
   taskEventSource?.close();
-  if (!token) return;
-  taskEventSource = new EventSource(`/api/tasks/${encodeURIComponent(taskId)}/events?token=${encodeURIComponent(token)}`);
-  taskEventSource.onmessage = (ev) => {
+  taskEventSource = await openSse(`/api/tasks/${encodeURIComponent(taskId)}/events`, (ev) => {
     try {
       const event = JSON.parse(ev.data);
       const div = document.createElement("div");
@@ -216,18 +253,16 @@ function connectTaskEvents(taskId) {
     } catch {}
     loadTasks();
     refreshTaskDetail();
-  };
+  });
 }
 
-function connectGlobalEvents() {
+async function connectGlobalEvents() {
   eventSource?.close();
-  if (!token) return;
-  eventSource = new EventSource(`/api/events?token=${encodeURIComponent(token)}`);
   let debounce = null;
-  eventSource.onmessage = () => {
+  eventSource = await openSse("/api/events", () => {
     clearTimeout(debounce);
     debounce = setTimeout(() => { loadTasks(); loadSessions(); }, 250);
-  };
+  });
 }
 
 async function loadTaskFiles() {

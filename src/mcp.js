@@ -164,6 +164,13 @@ export const TOOLS = [
     role: "viewer",
   },
   {
+    name: "ajax_get_system_status",
+    description:
+      "Combined status: AJAX bridge health, OpenCode reachability, task counts by status, and active OpenCode session count. Use this to confirm the whole bridge is up before submitting work.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    role: "viewer",
+  },
+  {
     name: "ajax_list_files",
     description: "List a directory AJAX is permitted to read (task workspace or configured file roots).",
     inputSchema: {
@@ -206,6 +213,25 @@ export function createToolCallHandler(deps) {
       case "ajax_health": {
         const opencode = await client.ping();
         return { ajax: { status: "ok", service: SERVER_NAME, version: SERVER_VERSION }, opencode };
+      }
+      case "ajax_get_system_status": {
+        const opencode = await client.ping();
+        const tasks = {};
+        for (const s of ["queued", "running", "succeeded", "failed", "cancelled"]) {
+          tasks[s] = store.list({ status: s, limit: 1 }).total;
+        }
+        let activeSessions = null;
+        try {
+          const active = await client.activeSessions();
+          activeSessions = active && typeof active === "object" ? Object.keys(active).length : null;
+        } catch {}
+        return {
+          ajax: { status: "ok", service: SERVER_NAME, version: SERVER_VERSION, uptimeSeconds: Math.round(process.uptime()) },
+          opencode,
+          tasks,
+          sessions: { active: activeSessions },
+          executor: { maxConcurrent: config.maxConcurrent },
+        };
       }
       case "ajax_create_task": {
         const input = validateCreateTask(a);

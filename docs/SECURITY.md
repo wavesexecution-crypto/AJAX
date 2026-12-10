@@ -28,7 +28,9 @@
 | Delete task/session, audit log, config summary | | | ✓ |
 
 Auth headers: `Authorization: Bearer <token>` or `X-API-Key: <token>`.
-SSE endpoints additionally accept `?token=` (EventSource cannot set headers)
+SSE endpoints additionally accept a short-lived `?ticket=` obtained from
+`POST /api/sse-ticket` (EventSource cannot set headers; API tokens themselves
+must never be placed in URLs)
 — prefer headers; URL tokens may appear in proxy/browser logs.
 
 Tokens come from `.env.local` / environment (`AJAX_ADMIN_TOKEN`,

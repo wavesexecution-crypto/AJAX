@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { authenticate, requireRole } from "./auth.js";
+import { randomBytes } from "node:crypto";
+import { authenticate, hashToken, requireRole } from "./auth.js";
 import { AjaxError, badRequest, forbidden, notFound, unauthorized } from "./errors.js";
 import { assertWorkspaceUsable, createMcpHandler, SERVER_NAME, SERVER_VERSION, TOOLS } from "./mcp.js";
 import { validateCreateTask, validateInstruction, validatePagination, validateStatusFilter, LIMITS } from "./validate.js";
@@ -59,15 +60,40 @@ export function createApp(deps) {
   const { config, store, events, audit, client, executor, fileService } = deps;
   const handleMcp = createMcpHandler({ store, executor, events, fileService, client, config, audit });
 
-  function actorFor(req, url, { allowQueryToken = false } = {}) {
+  // Short-lived SSE tickets: browsers' EventSource cannot send headers, so
+  // clients exchange their API token (header, server-to-server or dashboard
+  // fetch) for a 5-minute ticket via POST /api/sse-ticket and put only the
+  // ticket in the EventSource URL. API tokens themselves never go in URLs.
+  const SSE_TICKET_TTL_MS = 300000;
+  const sseTickets = new Map(); // sha256(ticket) -> {actor, expiresAt}
+  function issueSseTicket(actor) {
+    const now = Date.now();
+    for (const [hash, entry] of sseTickets) {
+      if (entry.expiresAt <= now) sseTickets.delete(hash);
+    }
+    const ticket = randomBytes(32).toString("base64url");
+    sseTickets.set(hashToken(ticket), { actor: { role: actor.role, keyId: actor.keyId }, expiresAt: now + SSE_TICKET_TTL_MS });
+    return { ticket, expiresInSeconds: SSE_TICKET_TTL_MS / 1000 };
+  }
+  function actorFromSseTicket(url) {
+    const ticket = url.searchParams.get("ticket");
+    if (!ticket) return null;
+    const hash = hashToken(ticket);
+    const entry = sseTickets.get(hash);
+    if (!entry) return null;
+    if (entry.expiresAt <= Date.now()) {
+      sseTickets.delete(hash);
+      return null;
+    }
+    return entry.actor;
+  }
+
+  function actorFor(req, url, { allowSseTicket = false } = {}) {
     if (config.tokens.length === 0 && config.insecureDev) {
       return { role: "admin", keyId: "dev-insecure" };
     }
     let actor = authenticate(req.headers, config.tokens);
-    if (!actor && allowQueryToken) {
-      const token = url.searchParams.get("token") ?? url.searchParams.get("access_token");
-      if (token) actor = authenticate({ authorization: `Bearer ${token}` }, config.tokens);
-    }
+    if (!actor && allowSseTicket) actor = actorFromSseTicket(url);
     return actor;
   }
 
@@ -198,7 +224,7 @@ export function createApp(deps) {
         }
 
         const isSse = pathname === "/api/events" || /^\/api\/tasks\/[^/]+\/events$/.test(pathname);
-        const actor = requireActor(req, url, { allowQueryToken: isSse });
+        const actor = requireActor(req, url, { allowSseTicket: isSse });
 
         if (pathname === "/api/tasks/summary" && method === "GET") {
           requireRole(actor, "viewer");
@@ -398,6 +424,14 @@ export function createApp(deps) {
           }
         }
 
+        if (pathname === "/api/sse-ticket" && method === "POST") {
+          requireRole(actor, "viewer");
+          await readJsonBody(req).catch(() => ({}));
+          const issued = issueSseTicket(actor);
+          audit?.record({ actor, action: "sse.ticket.issue", target: null, outcome: "ok", ip });
+          return sendJson(res, 200, issued);
+        }
+
         if (pathname === "/api/audit" && method === "GET") {
           requireRole(actor, "admin");
           const limitRaw = Number.parseInt(url.searchParams.get("limit") ?? "200", 10);
@@ -482,8 +516,9 @@ export const OPENAPI = {
     "/api/tasks/{id}/retry": { post: { summary: "Retry failed/cancelled task (operator+)", responses: { 202: { description: "Re-queued" } } } },
     "/api/tasks/{id}/cancel": { post: { summary: "Cancel task (operator+)", responses: { 200: { description: "Cancelled" } } } },
     "/api/tasks/{id}/interrupt": { post: { summary: "Interrupt running OpenCode session (operator+)", responses: { 200: { description: "Interrupt result" } } } },
-    "/api/tasks/{id}/events": { get: { summary: "SSE stream of task events (viewer+, supports ?token= and Last-Event-ID)", responses: { 200: { description: "text/event-stream" } } } },
-    "/api/events": { get: { summary: "SSE stream of all events (viewer+)", responses: { 200: { description: "text/event-stream" } } } },
+    "/api/tasks/{id}/events": { get: { summary: "SSE stream of task events (viewer+; Authorization header or ?ticket= from POST /api/sse-ticket; Last-Event-ID replay)", responses: { 200: { description: "text/event-stream" } } } },
+    "/api/events": { get: { summary: "SSE stream of all events (viewer+; header or ?ticket=)", responses: { 200: { description: "text/event-stream" } } } },
+    "/api/sse-ticket": { post: { summary: "Issue a short-lived (5 min) SSE ticket for EventSource clients (viewer+). API tokens must never be placed in URLs.", responses: { 200: { description: "Ticket" } } } },
     "/api/tasks/summary": { get: { summary: "Task counts by status (viewer+)", responses: { 200: { description: "Counts" } } } },
     "/api/sessions": {
       get: { summary: "List OpenCode sessions (viewer+)", responses: { 200: { description: "Sessions" } } },

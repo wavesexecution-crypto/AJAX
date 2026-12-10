@@ -12,6 +12,30 @@ npm start          # AJAX on http://127.0.0.1:8787/
 Graceful shutdown: `Ctrl+C` / `SIGTERM` (flushes the task store, stops the
 executor and the OpenCode event bridge).
 
+## One-word launcher (`AJAX` command)
+
+Register once (append to your PowerShell profile, marker-guarded):
+
+```powershell
+# >>> AJAX bridge command >>>
+function AJAX { & 'D:\AJAX\scripts\AJAX.ps1' @args | Out-Null }
+# <<< AJAX bridge command <<<
+```
+
+Then in any new PowerShell terminal, from any directory:
+
+- `AJAX` — ensures OpenCode (dedicated `serve` on a free port with a pinned
+  password if the configured endpoint is unreachable/`auto`), starts the
+  AJAX backend hidden if not already running (duplicate-safe, port-conflict
+  fallback persisted to `.env.local`), verifies health/MCP/task-engine, and
+  prints the 5-line status block. No browser opens, no focus theft.
+- `AJAX status` — probe only, starts nothing.
+- `AJAX stop` — stops the AJAX backend and any launcher-started OpenCode
+  server (tracked by pid files in `logs/`).
+
+The backend also auto-starts on demand: OpenCode's `ajax` stdio MCP server
+starts it (detached, hidden) on the first tool call if it is not running.
+
 ## Connecting to OpenCode
 
 AJAX talks to the **OpenCode V2 server API**. No model or provider is

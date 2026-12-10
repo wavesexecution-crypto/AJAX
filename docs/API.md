@@ -68,9 +68,10 @@ never throw at the API layer once the task exists.
   `id: <seq>\ndata: {"seq":…,"ts":…,"type":…,"taskId":…,"data":{…}}\n\n`
 - Replay: connect with `Last-Event-ID: <seq>` header (or `?after=<seq>`) to
   resume; without it, buffered history (last 1000 events) is replayed.
-- Browsers' `EventSource` cannot set headers — `?token=<token>` (or
-  `access_token=`) is accepted **on SSE endpoints only**. Prefer the header
-  everywhere else; tokens in URLs can land in logs.
+- Browsers' `EventSource` cannot set headers — exchange the API token for a
+  short-lived ticket via `POST /api/sse-ticket` (viewer+, 5-minute expiry)
+  and pass `?ticket=<ticket>` **on SSE endpoints only**. API tokens must
+  never be placed in URLs. Prefer the `Authorization` header everywhere else.
 - Types: `task.created`, `task.running`, `task.succeeded`, `task.failed`,
   `task.cancelled`, `task.retry`, `task.retry_scheduled`, `task.instruction`,
   `task.recovered`, `task.deleted`, plus bridged OpenCode events as

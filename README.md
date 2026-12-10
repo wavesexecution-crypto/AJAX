@@ -48,6 +48,25 @@ npm start           # http://127.0.0.1:8787/
    create a task (title, instruction, absolute workspace path).
 3. Or call the API directly — see [`examples/tasks.http`](examples/tasks.http).
 
+**One-word startup (Windows PowerShell):** once the profile function is
+registered (see `scripts/AJAX.ps1`), typing `AJAX` in any new PowerShell
+terminal starts the OpenCode dependency and the AJAX backend in the
+background (hidden, no extra windows, no browser) and prints status:
+
+```
+AJAX
+Communication Bridge: ONLINE
+OpenCode Connection: CONNECTED
+MCP Server: CONNECTED
+Task Engine: READY
+```
+
+`AJAX status` shows status without starting anything; `AJAX stop` stops the
+launcher-started processes. AJAX is also registered as the `ajax` MCP server
+in OpenCode's user-level config (`opencode mcp list`), so OpenCode sessions
+in any project can call its tools natively; the stdio front-end auto-starts
+the AJAX backend on first tool use if it is not running.
+
 Offline demo without OpenCode: set `AJAX_MOCK_OPENCODE=1` — a fake OpenCode
 client echoes tasks back as results (used by the test suite).
 

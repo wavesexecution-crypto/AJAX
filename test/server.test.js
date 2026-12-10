@@ -127,7 +127,16 @@ test("SSE frames are unnamed so browser EventSource.onmessage fires", async (t) 
   const taskId = created.json.task.id;
   await waitFor(async () => (await api(baseUrl, `/api/tasks/${taskId}`, { token: TOKENS.viewer })).json.task.status === "succeeded");
 
-  const res = await fetch(`${baseUrl}/api/tasks/${taskId}/events?token=${TOKENS.viewer}`, {
+  // API tokens must never appear in URLs: ?token= is rejected, ?ticket= works.
+  const tokenQuery = await api(baseUrl, `/api/tasks/${taskId}/events?token=${TOKENS.viewer}`);
+  assert.equal(tokenQuery.status, 401);
+  assert.equal((await api(baseUrl, "/api/sse-ticket", { method: "POST", body: {} })).status, 401);
+  const ticketRes = await api(baseUrl, "/api/sse-ticket", { token: TOKENS.viewer, method: "POST", body: {} });
+  assert.equal(ticketRes.status, 200);
+  assert.equal(typeof ticketRes.json.ticket, "string");
+  assert.ok(!ticketRes.json.ticket.includes(TOKENS.viewer));
+
+  const res = await fetch(`${baseUrl}/api/tasks/${taskId}/events?ticket=${ticketRes.json.ticket}`, {
     signal: AbortSignal.timeout(5000),
   });
   assert.equal(res.status, 200);
@@ -206,9 +215,15 @@ test("MCP over HTTP: initialize, tools/list, role-gated tools/call", async (t) =
 
   const list = await mcpCall(baseUrl, TOKENS.operator, "tools/list", {}, 2);
   const names = list.json.result.tools.map((tool) => tool.name);
-  for (const expected of ["ajax_create_task", "ajax_list_tasks", "ajax_get_task", "ajax_send_instruction", "ajax_get_result", "ajax_list_events", "ajax_read_file"]) {
+  for (const expected of ["ajax_create_task", "ajax_list_tasks", "ajax_get_task", "ajax_send_instruction", "ajax_get_result", "ajax_list_events", "ajax_read_file", "ajax_list_sessions", "ajax_get_system_status"]) {
     assert.ok(names.includes(expected), `missing tool ${expected}`);
   }
+
+  const status = await mcpCall(baseUrl, TOKENS.viewer, "tools/call", { name: "ajax_get_system_status", arguments: {} }, 7);
+  assert.equal(status.json.result.isError, false, JSON.stringify(status.json));
+  assert.equal(status.json.result.structuredContent.ajax.service, "ajax-bridge");
+  assert.equal(status.json.result.structuredContent.opencode.ok, true);
+  assert.equal(typeof status.json.result.structuredContent.tasks.succeeded, "number");
 
   const viewerDenied = await mcpCall(baseUrl, TOKENS.viewer, "tools/call", {
     name: "ajax_create_task", arguments: { title: "no", instruction: "no" },
