@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="640" height="640" role="img" aria-label="AJAX logo">
+  <rect width="640" height="640" fill="#000000"/>
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="54">
+    <path d="M205 218 C 262 288, 342 366, 428 442"/>
+    <path d="M258 188 C 312 262, 386 340, 458 412"/>
+    <path d="M178 292 C 252 346, 336 408, 412 472"/>
+    <path d="M432 212 C 368 286, 286 364, 208 438"/>
+    <path d="M462 268 C 388 332, 306 398, 232 452"/>
+    <path d="M388 182 C 324 264, 246 344, 182 408"/>
+  </g>
+</svg>

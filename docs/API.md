@@ -125,6 +125,19 @@ return `isError: true` results; protocol errors use JSON-RPC error codes.
 Tool/result contract and the ChatGPT-facing deployment model:
 [`CHATGPT_MCP.md`](CHATGPT_MCP.md).
 
+One tool returns non-text content: **`ajax_screenshot_desktop`**
+(operator+; args `{monitor?, format?: "jpeg"|"jpg"|"png", jpegQuality?,
+maxWidth?, maxHeight?, region?: {x,y,width,height}}`). On success the
+result is `{content: [{type:"text", text:<metadata JSON>},
+{type:"image", data:<base64>, mimeType}], structuredContent:{screenshot:
+{width,height,format,mimeType,sizeBytes,monitor,region,capturedAt}},
+isError:false}`. Capture reuses Awayeyes' `agent/screen.py`; it happens
+only on an explicit tool call, is never persisted or logged (audit records
+metadata only), and fails closed with a `screenshot_unavailable` tool
+error when Awayeyes/Python is missing or capture is disabled
+(`AJAX_SCREENSHOT_ENABLED=0`). There is deliberately no REST screenshot
+endpoint.
+
 ## Status codes used
 
 400 validation · 401 unauthenticated · 403 role/root/sensitive-file denial ·

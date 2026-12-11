@@ -77,9 +77,11 @@ export class FileService {
     const dir = this.resolveContained(input, task);
     const stat = fs.statSync(dir);
     if (!stat.isDirectory()) throw badRequest('Query "path" must be a directory for listing');
-    const entries = fs
+    const all = fs
       .readdirSync(dir, { withFileTypes: true })
-      .filter((e) => !this._isProtected(path.join(dir, e.name)))
+      .filter((e) => !this._isProtected(path.join(dir, e.name)));
+    const truncated = all.length > 500;
+    const entries = all
       .slice(0, 500)
       .map((e) => {
       const full = path.join(dir, e.name);
@@ -93,28 +95,71 @@ export class FileService {
       return { name: e.name, type: e.isDirectory() ? "directory" : "file", size, modifiedAt };
     });
     entries.sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
-    return { path: dir, entries };
+    return { path: dir, entries, truncated };
   }
 
   read(input, task = undefined) {
     const file = this.resolveContained(input, task);
-    const stat = fs.statSync(file);
-    if (!stat.isFile()) throw badRequest('Query "path" must be a file for reading');
-    if (stat.size > this.config.maxFileBytes) {
-      throw new AjaxError(413, "file_too_large", `File is ${stat.size} bytes; limit is ${this.config.maxFileBytes}`, {
-        size: stat.size,
-        limit: this.config.maxFileBytes,
-      });
+    const limit = this.config.maxFileBytes;
+    let fd;
+    try {
+      fd = fs.openSync(file, "r");
+      const stat = fs.fstatSync(fd);
+      if (!stat.isFile()) throw badRequest('Query "path" must be a file for reading');
+      if (stat.size > limit) {
+        throw new AjaxError(413, "file_too_large", `File is ${stat.size} bytes; limit is ${limit}`, {
+          size: stat.size,
+          limit,
+        });
+      }
+      // Read through the same fd with a hard cap: a file that grows between
+      // stat and read can never be loaded past the limit, and the size we
+      // report is the number of bytes actually read.
+      const chunks = [];
+      let total = 0;
+      for (;;) {
+        const chunk = Buffer.alloc(65536);
+        const n = fs.readSync(fd, chunk, 0, chunk.length, null);
+        if (n === 0) break;
+        total += n;
+        if (total > limit) {
+          throw new AjaxError(413, "file_too_large", `File exceeds ${limit} bytes while reading`, {
+            size: total,
+            limit,
+          });
+        }
+        chunks.push(Buffer.from(chunk.subarray(0, n)));
+      }
+      const buf = Buffer.concat(chunks, total);
+      const head = buf.subarray(0, 8192);
+      const looksBinary = head.includes(0);
+      let encoding = "base64";
+      let content = buf.toString("base64");
+      if (!looksBinary) {
+        try {
+          // Fatal UTF-8 decoding: Buffer#toString("utf8") silently replaces
+          // invalid sequences with U+FFFD, corrupting non-UTF-8 content
+          // while claiming it was safely decoded as text.
+          content = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+          encoding = "utf8";
+        } catch {
+          encoding = "base64";
+          content = buf.toString("base64");
+        }
+      }
+      return {
+        path: file,
+        size: buf.length,
+        modifiedAt: new Date(stat.mtimeMs).toISOString(),
+        encoding,
+        content,
+      };
+    } finally {
+      if (fd !== undefined) {
+        try {
+          fs.closeSync(fd);
+        } catch {}
+      }
     }
-    const buf = fs.readFileSync(file);
-    const head = buf.subarray(0, 8192);
-    const binary = head.includes(0);
-    return {
-      path: file,
-      size: stat.size,
-      modifiedAt: new Date(stat.mtimeMs).toISOString(),
-      encoding: binary ? "base64" : "utf8",
-      content: binary ? buf.toString("base64") : buf.toString("utf8"),
-    };
   }
 }

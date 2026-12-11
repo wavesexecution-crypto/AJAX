@@ -3,16 +3,25 @@ import { extractAssistantResult } from "./opencode-client.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+function isPlainObject(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
 /**
  * Runs queued tasks against OpenCode: ensure session -> prompt -> wait ->
  * collect messages -> extract result. Auto-retries with backoff, supports
  * manual retry/cancel/follow-up instructions on the same session.
  */
 export class TaskExecutor {
-  constructor({ store, events, client, maxConcurrent = 2, defaultTimeoutMs = 1800000, retryBaseMs = 1000 }) {
+  constructor({ store, events, client, maxConcurrent = 2, defaultTimeoutMs = 1800000, retryBaseMs = 1000, defaultAgent = null, defaultModel = null }) {
     this.store = store;
     this.events = events;
     this.client = client;
+    // Operator-configured fallbacks applied at session creation when a task
+    // omits agent/model (explicit per-task values always win). Null = inherit
+    // OpenCode's ambient default exactly as before.
+    this.defaultAgent = defaultAgent ?? null;
+    this.defaultModel = defaultModel ?? null;
     this.maxConcurrent = maxConcurrent;
     this.defaultTimeoutMs = defaultTimeoutMs;
     this.retryBaseMs = retryBaseMs;
@@ -80,7 +89,9 @@ export class TaskExecutor {
       if (!task) break;
       this.runningCount++;
       this.inFlight.add(task.id);
-      void this._dispatch(task.id).finally(() => {
+      // _dispatch handles task-level failures itself; this catch only guards
+      // against a store-level throw escaping as an unhandled rejection.
+      void this._dispatch(task.id).catch(() => {}).finally(() => {
         this.runningCount--;
         this.inFlight.delete(task.id);
         this.pump();
@@ -107,24 +118,65 @@ export class TaskExecutor {
     this._retryTimer.unref?.();
   }
 
-  async _ensureSession(task) {
+  /** Best-effort interrupt; never throws (callers are already failing/stale). */
+  async _interruptQuietly(sessionID) {
+    if (!sessionID) return;
+    try {
+      await this.client.interrupt(sessionID);
+    } catch {}
+  }
+
+  /**
+   * Interrupt a session that is still marked active in OpenCode BEFORE we
+   * prompt it again. This is the stale-execution case: a previous attempt
+   * timed out, or AJAX restarted (recoverInterrupted re-queues the task)
+   * while OpenCode kept running the original prompt. Prompting a busy
+   * session anyway could run the same instruction twice concurrently.
+   * Re-prompting after the interrupt preserves at-least-once semantics.
+   */
+  async _interruptIfBusy(sessionID) {
+    let active;
+    try {
+      active = await this.client.activeSessions();
+    } catch {
+      return;
+    }
+    if (isPlainObject(active) && sessionID in active) {
+      await this._interruptQuietly(sessionID);
+    }
+  }
+
+  async _ensureSession(task, remainingMs = undefined) {
+    const timeoutOpts = remainingMs !== undefined ? { timeoutMs: Math.max(remainingMs, 1) } : {};
+    let recreated = false;
     if (task.sessionID) {
       try {
-        await this.client.getSession(task.sessionID);
-        return task.sessionID;
+        const existing = await this.client.getSession(task.sessionID, timeoutOpts);
+        // A 200 with an empty/malformed payload is NOT proof the session
+        // exists; only a matching id is. Anything else recreates below
+        // rather than failing every attempt at the prompt step.
+        if (existing?.id === task.sessionID) return task.sessionID;
+        recreated = true;
       } catch (err) {
         if (err?.status !== 404) throw err;
+        recreated = true;
         // session gone on the OpenCode side: recreate below
       }
     }
-    const session = await this.client.createSession({
-      title: `AJAX ${task.id} ${task.title}`.slice(0, 200),
-      workspace: task.workspace ?? undefined,
-      agent: task.agent ?? undefined,
-      model: task.model ?? undefined,
-    });
+    const session = await this.client.createSession(
+      {
+        title: `AJAX ${task.id} ${task.title}`.slice(0, 200),
+        workspace: task.workspace ?? undefined,
+        agent: task.agent ?? this.defaultAgent ?? undefined,
+        model: task.model ?? this.defaultModel ?? undefined,
+      },
+      timeoutOpts
+    );
     this.store.update(task.id, (t) => {
       t.sessionID = session.id;
+      if (recreated) {
+        this.store.appendHistory(t, "task.session_recreated", "Previous OpenCode session was gone or invalid; created a new session (context reset)");
+      }
     });
     this._sessionToTask.set(session.id, task.id);
     return session.id;
@@ -147,7 +199,7 @@ export class TaskExecutor {
       } catch {
         // server hiccup: keep polling until the deadline
       }
-      const busy = active && typeof active === "object" && sessionID in active;
+      const busy = isPlainObject(active) && sessionID in active;
       if (!busy) return;
       await sleep(500);
     }
@@ -163,32 +215,52 @@ export class TaskExecutor {
     if (!task || task.status !== "queued") return;
     const timeoutMs = task.timeoutMs ?? this.defaultTimeoutMs;
     const deadline = Date.now() + timeoutMs;
-
-    task = this.store.update(taskId, (t) => {
-      t.status = "running";
-      t.attempts += 1;
-      t.startedAt = new Date().toISOString();
-      t.finishedAt = null;
-      t.error = null;
-      t.nextAttemptAt = null;
-      this.store.appendHistory(t, "task.running", `Attempt ${t.attempts} started`);
-    });
-    this.events.emit("task.running", { attempt: task.attempts }, taskId);
+    const remainingMs = () => deadline - Date.now();
+    const requireRemaining = () => {
+      if (remainingMs() <= 0) throw this._timeoutError();
+    };
+    let sessionID = null;
 
     try {
-      const sessionID = await this._ensureSession(task);
+      task = this.store.update(taskId, (t) => {
+        t.status = "running";
+        t.attempts += 1;
+        t.startedAt = new Date().toISOString();
+        t.finishedAt = null;
+        t.error = null;
+        t.nextAttemptAt = null;
+        this.store.appendHistory(t, "task.running", `Attempt ${t.attempts} started`);
+      });
+      this.events.emit("task.running", { attempt: task.attempts }, taskId);
+
+      sessionID = await this._ensureSession(task, remainingMs());
       if (this.store.get(taskId)?.status === "cancelled") return;
+      requireRemaining();
+      // Stale execution from a timed-out/crashed previous attempt may still
+      // be running in this session; stop it before prompting again.
+      await this._interruptIfBusy(sessionID);
+      if (this.store.get(taskId)?.status === "cancelled") return;
+      requireRemaining();
+
       const promptText = task.prompts[task.prompts.length - 1].text;
       // Anchor on the newest message id before prompting. Counting an
       // asc-limited page breaks once a session exceeds the page size:
       // asc pages return the OLDEST messages, so slice(count) loses the reply.
-      const beforeLastId = (await this.client.listMessages(sessionID, { limit: 1, order: "desc" }))[0]?.id ?? null;
+      const beforeLastId =
+        (await this.client.listMessages(sessionID, { limit: 1, order: "desc", timeoutMs: Math.max(remainingMs(), 1) }))[0]?.id ?? null;
+      // Never SEND work after the deadline: a prompt accepted late would be
+      // re-sent by the retry path and executed twice.
+      requireRemaining();
       const promptSentAt = Date.now();
-      await this.client.prompt(sessionID, promptText);
+      await this.client.prompt(sessionID, promptText, { timeoutMs: Math.max(remainingMs(), 1) });
       await this._waitForCompletion(sessionID, deadline);
       if (this.store.get(taskId)?.status === "cancelled") return;
 
-      const recentDesc = await this.client.listMessages(sessionID, { limit: 200, order: "desc" });
+      const recentDesc = await this.client.listMessages(sessionID, {
+        limit: 200,
+        order: "desc",
+        timeoutMs: Math.max(remainingMs(), 1),
+      });
       const recent = [...recentDesc].reverse();
       const anchorIdx = beforeLastId ? recent.findIndex((m) => m.id === beforeLastId) : -1;
       const fresh =
@@ -200,54 +272,92 @@ export class TaskExecutor {
         throw new AjaxError(502, "opencode_error", "OpenCode finished without an assistant reply");
       }
       if (extracted.errorMessage || extracted.finish === "error") {
-        throw new AjaxError(502, "opencode_error", extracted.errorMessage ?? "OpenCode reported an error finish");
+        const detail = extracted.errorMessage ?? "OpenCode reported an error finish";
+        const where =
+          extracted.providerID || extracted.modelId
+            ? `[${extracted.providerID ?? "?"}${extracted.modelId ? `/${extracted.modelId}` : ""}] `
+            : "";
+        throw new AjaxError(502, "opencode_error", `${where}${detail}`);
+      }
+      if (!extracted.text && extracted.tools.length === 0) {
+        // An assistant message with neither text nor tool activity carries
+        // no result; reporting it as success would silently drop the work.
+        throw new AjaxError(502, "opencode_error", "OpenCode finished with an empty assistant reply (no text and no tool activity)");
       }
 
       const finishedAt = new Date().toISOString();
+      let applied = false;
       this.store.update(taskId, (t) => {
-        if (t.status === "cancelled") return;
+        if (t.status !== "running") return;
         t.status = "succeeded";
         t.result = {
           text: extracted.text,
           tools: extracted.tools,
           finish: extracted.finish,
           messageId: extracted.messageId,
+          modelId: extracted.modelId ?? null,
+          providerID: extracted.providerID ?? null,
           finishedAt,
         };
         t.error = null;
         t.finishedAt = finishedAt;
         this.store.appendHistory(t, "task.succeeded", `Attempt ${t.attempts} succeeded`);
+        applied = true;
       });
-      this.events.emit(
-        "task.succeeded",
-        { attempt: task.attempts, finish: extracted.finish, toolCount: extracted.tools.length, textLength: extracted.text.length },
-        taskId
-      );
+      // Only announce the transition we actually applied. If cancel() won
+      // the race, the task stays cancelled and no success event is emitted.
+      if (applied) {
+        this.events.emit(
+          "task.succeeded",
+          { attempt: task.attempts, finish: extracted.finish, toolCount: extracted.tools.length, textLength: extracted.text.length },
+          taskId
+        );
+      }
     } catch (err) {
       const current = this.store.get(taskId);
       if (!current || current.status === "cancelled") return;
+      if (current.status !== "running") return;
+      // A timed-out attempt may still be executing in OpenCode. Interrupt it
+      // before any retry re-prompts the same session, so the instruction is
+      // never running twice concurrently.
+      if (err?.code === "task_timeout" && sessionID) {
+        await this._interruptQuietly(sessionID);
+        if (this.store.get(taskId)?.status !== "running") return;
+      }
       const message = String(err?.message ?? err).slice(0, 1000);
+      const code = typeof err?.code === "string" && err.code ? err.code : "internal_error";
+      const status = Number.isInteger(err?.status) ? err.status : null;
+      const error = { code, status, message, at: new Date().toISOString() };
       if (current.attempts < current.maxAttempts) {
         const backoff = Math.min(this.retryBaseMs * 2 ** (current.attempts - 1), 30000);
         const nextAttemptAt = new Date(Date.now() + backoff).toISOString();
+        let applied = false;
         this.store.update(taskId, (t) => {
+          if (t.status !== "running") return;
           t.status = "queued";
-          t.error = { message, at: new Date().toISOString() };
+          t.error = error;
           t.nextAttemptAt = nextAttemptAt;
           this.store.appendHistory(t, "task.retry_scheduled", `Attempt ${t.attempts} failed (${message}); retry at ${nextAttemptAt}`);
+          applied = true;
         });
-        this.events.emit("task.retry_scheduled", { attempt: current.attempts, nextAttemptAt, error: message }, taskId);
+        if (applied) {
+          this.events.emit("task.retry_scheduled", { attempt: current.attempts, nextAttemptAt, error: message, code }, taskId);
+        }
       } else {
         const finishedAt = new Date().toISOString();
+        let applied = false;
         this.store.update(taskId, (t) => {
-          if (t.status === "cancelled") return;
+          if (t.status !== "running") return;
           t.status = "failed";
-          t.error = { message, at: finishedAt };
+          t.error = { ...error, at: finishedAt };
           t.result = null;
           t.finishedAt = finishedAt;
           this.store.appendHistory(t, "task.failed", `Attempt ${t.attempts} failed: ${message}`);
+          applied = true;
         });
-        this.events.emit("task.failed", { attempt: current.attempts, error: message }, taskId);
+        if (applied) {
+          this.events.emit("task.failed", { attempt: current.attempts, error: message, code }, taskId);
+        }
       }
     }
   }
@@ -259,6 +369,10 @@ export class TaskExecutor {
     }
     this.store.update(taskId, (t) => {
       t.status = "queued";
+      // A manual retry is a fresh attempt budget (like a follow-up
+      // instruction). Without the reset, retrying a task that exhausted
+      // maxAttempts would fail terminally after a single new attempt.
+      t.attempts = 0;
       t.error = null;
       t.result = null;
       t.finishedAt = null;
@@ -288,7 +402,14 @@ export class TaskExecutor {
       try {
         await this.client.interrupt(task.sessionID);
       } catch {
-        // best effort: the task is already marked cancelled locally
+        // Best effort: the task is already marked cancelled locally and the
+        // executor will not report a later result for it. Record that the
+        // remote interrupt itself failed so the divergence is visible.
+        try {
+          this.store.update(taskId, (t) => {
+            this.store.appendHistory(t, "task.cancel_interrupt_failed", "Interrupting the OpenCode session failed; task remains cancelled locally");
+          });
+        } catch {}
       }
     }
     return this.store.get(taskId);
@@ -319,6 +440,15 @@ export class TaskExecutor {
     const task = this.store.require(taskId);
     if (!task.sessionID) throw conflict("Task has no OpenCode session to interrupt");
     return this.client.interrupt(task.sessionID);
+  }
+
+  /** Resolve once no dispatch is in flight (bounded); used on shutdown. */
+  async whenIdle(timeoutMs = 5000) {
+    const deadline = Date.now() + timeoutMs;
+    while (this.inFlight.size > 0 && Date.now() < deadline) {
+      await sleep(10);
+    }
+    return this.inFlight.size === 0;
   }
 
   /** Test/smoke helper: poll until the task leaves queued/running. */

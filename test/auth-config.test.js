@@ -64,6 +64,44 @@ test("config rejects invalid numeric settings instead of storing NaN/negative va
   }
 });
 
+test("config parses optional AJAX default agent/model and rejects half-specified model", () => {
+  const base = { AJAX_HOST: "127.0.0.1", AJAX_ADMIN_TOKEN: "admin-token-123456789" };
+  const none = loadConfig({ env: { ...base } });
+  assert.equal(none.defaultAgent, null);
+  assert.equal(none.defaultModel, null);
+
+  const cfg = loadConfig({
+    env: {
+      ...base,
+      AJAX_DEFAULT_AGENT: "build",
+      AJAX_DEFAULT_MODEL_ID: "muse-ember-1.1-free",
+      AJAX_DEFAULT_PROVIDER_ID: "opencode",
+      AJAX_DEFAULT_MODEL_VARIANT: "max",
+    },
+  });
+  assert.equal(cfg.defaultAgent, "build");
+  assert.deepEqual(cfg.defaultModel, { id: "muse-ember-1.1-free", providerID: "opencode", variant: "max" });
+
+  const noVariant = loadConfig({
+    env: { ...base, AJAX_DEFAULT_MODEL_ID: "muse-ember-1.1-free", AJAX_DEFAULT_PROVIDER_ID: "opencode" },
+  });
+  assert.deepEqual(noVariant.defaultModel, { id: "muse-ember-1.1-free", providerID: "opencode" });
+
+  for (const extra of [
+    { AJAX_DEFAULT_MODEL_ID: "muse-ember-1.1-free" },
+    { AJAX_DEFAULT_PROVIDER_ID: "opencode" },
+    { AJAX_DEFAULT_MODEL_VARIANT: "max" },
+    { AJAX_DEFAULT_MODEL_ID: "bad model!", AJAX_DEFAULT_PROVIDER_ID: "opencode" },
+    { AJAX_DEFAULT_MODEL_ID: "ok", AJAX_DEFAULT_PROVIDER_ID: "bad provider!" },
+  ]) {
+    assert.throws(
+      () => loadConfig({ env: { ...base, ...extra } }),
+      (err) => err.code === "config_error",
+      JSON.stringify(extra)
+    );
+  }
+});
+
 test("config allows insecure dev only on loopback with explicit flag", () => {
   const cfg = loadConfig({ env: { AJAX_HOST: "127.0.0.1", AJAX_ALLOW_INSECURE_DEV: "1" } });
   assert.equal(cfg.insecureDev, true);

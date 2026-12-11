@@ -61,8 +61,10 @@ async function cmdDoctor() {
   }
   console.log(`AJAX config OK: http://${config.host}:${config.port} (data: ${config.dataDir})`);
   console.log(`  token roles: ${config.tokens.map((t) => t.role).join(", ") || "(none — insecure dev)"}`);
+  console.log(`  default agent/model: ${config.defaultAgent ?? "(OpenCode default)"}${config.defaultModel ? ` / ${config.defaultModel.providerID}/${config.defaultModel.id}${config.defaultModel.variant ? ` (${config.defaultModel.variant})` : ""}` : ""}`);
   console.log(`  workspace roots: ${config.workspaceRoots.join(", ") || "(any existing absolute directory)"}`);
   console.log(`  file roots: ${config.fileRoots.join(", ") || "(task workspaces / AJAX tree)"}`);
+  console.log(`  screenshot: ${config.screenshot?.enabled ? `enabled (Awayeyes root ${config.screenshot.awayeyesRoot}, max ${config.screenshot.maxBytes} bytes)` : "disabled (AJAX_SCREENSHOT_ENABLED=0)"}`);
 
   const runtime = buildRuntime(config);
   const ping = await runtime.client.ping();

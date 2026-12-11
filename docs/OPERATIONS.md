@@ -48,6 +48,13 @@ agent/model unless a task specifies `agent`/`model` pass-throughs.
 | Dedicated server | `http://127.0.0.1:4096` | Start with `opencode serve --hostname 127.0.0.1 --port 4096` (add `--cors` only if a browser origin other than AJAX's dashboard needs it) |
 | Authenticated server | URL + `OPENCODE_SERVER_PASSWORD` | A dedicated `serve` generates a random password and prints it once to its log (`server password …`); set `OPENCODE_SERVER_PASSWORD=<pw>` in the server's environment *before* starting it to pin your own. AJAX sends HTTP Basic `opencode:<password>` (it also accepts the alias `OPENCODE_PASSWORD`) |
 
+Optional: `AJAX_DEFAULT_AGENT`, `AJAX_DEFAULT_MODEL_ID` + `AJAX_DEFAULT_PROVIDER_ID`
+(+ `AJAX_DEFAULT_MODEL_VARIANT`) pin the agent/model used when a task omits them.
+Without this, session creation inherits OpenCode's ambient default resolved from
+the **task workspace's** project config chain — which can silently select a
+workspace-local provider (see Troubleshooting). Explicit per-task `agent`/`model`
+always win; defaults apply only when a new session is created.
+
 Verify with `npm run doctor` or `GET /api/health?detail=1` (shows
 `opencode.ok/version/baseUrl`). If OpenCode is down, AJAX itself stays up:
 task creation still works (tasks queue), execution attempts fail and retry
@@ -85,6 +92,7 @@ mid-run). A `task.recovered` history entry + event marks this. Tasks in
 | `npm start` refuses config | Run `npm run doctor`; messages name the exact env problem (missing/short tokens, non-loopback bind without `AJAX_ALLOW_REMOTE=1`, bad port/URL) |
 | Dashboard shows OpenCode offline | `npm run doctor`; start `opencode serve` or check `OPENCODE_BASE_URL`; confirm the server responds: `opencode api get /api/info` |
 | Tasks fail with `opencode_unavailable` | Same as above — also check `OPENCODE_SERVER_PASSWORD` if your serve requires auth |
+| Task fails with `[provider/model] ECONNREFUSED …` | The OpenCode **provider** transport failed, not AJAX→OpenCode (the session was created and prompted fine; check `GET /api/sessions/:id/messages` for the assistant `error.type=provider.transport`). Typical cause: a no-model/no-agent task inherited the ambient default from the task workspace's nearest project config (e.g. `D:\.opencode\opencode.json` pinning a local proxy provider at `http://localhost:8081/v1` that is not running). Pin a known-good model per task, or set `AJAX_DEFAULT_AGENT` / `AJAX_DEFAULT_MODEL_ID` + `AJAX_DEFAULT_PROVIDER_ID` (+ optional `AJAX_DEFAULT_MODEL_VARIANT`) in `.env.local` so no-model tasks are predictable regardless of workspace, then restart AJAX. |
 | Task hangs until timeout | OpenCode session may be waiting on a permission prompt in its UI — check the session in OpenCode, or interrupt via AJAX (`POST /api/tasks/:id/interrupt`) |
 | `403 file_access_denied` | Path outside `AJAX_FILE_ROOTS`/task workspace, a symlink escape, or a credential-like filename (`.env`, `*.key`, …) — see `GET /api/files/roots` |
 | `413` on file read | File exceeds `AJAX_MAX_FILE_BYTES` |

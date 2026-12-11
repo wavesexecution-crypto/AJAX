@@ -54,7 +54,7 @@ function optInt(body, field, { min, max } = {}) {
   return v;
 }
 
-function validateModel(model) {
+export function validateModel(model) {
   if (!isPlainObject(model)) throw badRequest('Field "model" must be an object {id, providerID, variant?}');
   rejectUnknown(model, ["id", "providerID", "variant"], "model");
   for (const f of ["id", "providerID"]) {
@@ -138,6 +138,41 @@ export function validateStatusFilter(query) {
   if (query.status === undefined) return undefined;
   if (!allowed.includes(query.status)) throw badRequest(`Query "status" must be one of ${allowed.join(", ")}`);
   return query.status;
+}
+
+export function validateScreenshotArgs(body = {}) {
+  if (!isPlainObject(body)) throw badRequest("Request body must be a JSON object");
+  rejectUnknown(body, ["monitor", "format", "jpegQuality", "maxWidth", "maxHeight", "region"], "screenshot");
+  const out = { monitor: 0, format: "jpeg", jpegQuality: 80 };
+  const monitor = optInt(body, "monitor", { min: 0, max: 16 });
+  if (monitor !== undefined) out.monitor = monitor;
+  if (body.format !== undefined) {
+    if (typeof body.format !== "string") throw badRequest('Field "format" must be a string');
+    const f = body.format.trim().toLowerCase();
+    if (!["png", "jpeg", "jpg"].includes(f)) throw badRequest('Field "format" must be "png" or "jpeg"');
+    out.format = f === "jpg" ? "jpeg" : f;
+  }
+  const jpegQuality = optInt(body, "jpegQuality", { min: 1, max: 100 });
+  if (jpegQuality !== undefined) out.jpegQuality = jpegQuality;
+  const maxWidth = optInt(body, "maxWidth", { min: 1, max: 7680 });
+  if (maxWidth !== undefined) out.maxWidth = maxWidth;
+  const maxHeight = optInt(body, "maxHeight", { min: 1, max: 4320 });
+  if (maxHeight !== undefined) out.maxHeight = maxHeight;
+  if (body.region !== undefined && body.region !== null) {
+    if (!isPlainObject(body.region)) throw badRequest('Field "region" must be an object {x, y, width, height}');
+    rejectUnknown(body.region, ["x", "y", "width", "height"], "region");
+    for (const f of ["x", "y", "width", "height"]) {
+      if (!Number.isInteger(body.region[f])) throw badRequest(`Field "region.${f}" is required and must be an integer`);
+    }
+    const { x, y, width, height } = body.region;
+    if (x < 0 || y < 0) throw badRequest('Field "region.x"/"region.y" must be >= 0');
+    if (width < 1 || height < 1) throw badRequest('Field "region.width"/"region.height" must be positive');
+    if (width > 8000 || height > 4000 || width * height > 8000 * 4000) {
+      throw badRequest("Region is too large (max 8000x4000)");
+    }
+    out.region = { x, y, width, height };
+  }
+  return out;
 }
 
 export function requirePlainObject(body) {

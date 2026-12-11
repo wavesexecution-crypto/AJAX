@@ -26,6 +26,22 @@ export class EventBus {
     return this.history.filter((e) => e.seq > afterSeq && (!taskId || e.taskId === taskId));
   }
 
+  /** Seq of the oldest retained event, or null when history is empty. */
+  earliestSeq() {
+    return this.history.length ? this.history[0].seq : null;
+  }
+
+  /**
+   * Like replay(), plus gap/truncation reporting: `gap` is true when the
+   * caller asked from afterSeq but the oldest retained event is already
+   * newer than afterSeq+1 (events were evicted before being replayed).
+   */
+  window(afterSeq = 0, taskId = undefined) {
+    const evs = this.replay(afterSeq, taskId);
+    const first = this.earliestSeq();
+    return { events: evs, gap: afterSeq > 0 && first !== null && first > afterSeq + 1, firstSeq: first };
+  }
+
   subscribe(onEvent, { taskId } = {}) {
     const sub = { onEvent, taskId };
     this.subscribers.add(sub);

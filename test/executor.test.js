@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { TaskStore } from "../src/store.js";
 import { EventBus } from "../src/events.js";
 import { TaskExecutor } from "../src/executor.js";
-import { FakeOpenCodeClient } from "../src/opencode-client.js";
+import { FakeOpenCodeClient, extractAssistantResult } from "../src/opencode-client.js";
 import { makeTmpDir } from "../test-support/helpers.js";
 
 async function makeExecutor(t) {
@@ -106,6 +106,90 @@ test("executor captures the reply on sessions with more messages than one page (
   const done = await executor.whenSettled(task.id, 5000);
   assert.equal(done.status, "succeeded");
   assert.match(done.result.text, /final prompt on a long session/);
+});
+
+test("operator default agent/model apply only when the task omits them", async (t) => {
+  const tmp = await makeTmpDir(t);
+  const store = new TaskStore(null);
+  const client = new FakeOpenCodeClient();
+  const executor = new TaskExecutor({
+    store,
+    events: new EventBus(),
+    client,
+    retryBaseMs: 5,
+    defaultTimeoutMs: 60000,
+    defaultAgent: "build",
+    defaultModel: { id: "muse-ember-1.1-free", providerID: "opencode", variant: "max" },
+  });
+  executor.start();
+  t.after(() => executor.stop());
+
+  // Task without agent/model inherits the operator defaults at session creation.
+  const { task: plain } = store.create({ title: "Defaults", instruction: "use defaults", workspace: tmp });
+  executor.enqueue(plain.id);
+  const donePlain = await executor.whenSettled(plain.id, 5000);
+  assert.equal(donePlain.status, "succeeded");
+  const plainSession = client.sessions.get(donePlain.sessionID).session;
+  assert.equal(plainSession.agent, "build");
+  assert.deepEqual(plainSession.model, { id: "muse-ember-1.1-free", providerID: "opencode", variant: "max" });
+
+  // Explicit per-task agent/model always wins over the defaults.
+  const { task: explicit } = store.create({
+    title: "Explicit",
+    instruction: "use mine",
+    workspace: tmp,
+    agent: "plan",
+    model: { id: "other-model", providerID: "other-provider" },
+  });
+  executor.enqueue(explicit.id);
+  const doneExplicit = await executor.whenSettled(explicit.id, 5000);
+  assert.equal(doneExplicit.status, "succeeded");
+  const explicitSession = client.sessions.get(doneExplicit.sessionID).session;
+  assert.equal(explicitSession.agent, "plan");
+  assert.deepEqual(explicitSession.model, { id: "other-model", providerID: "other-provider" });
+});
+
+test("extractAssistantResult surfaces provider/model and executor prefixes provider transport errors with them", async (t) => {
+  const extracted = extractAssistantResult([
+    {
+      id: "msg_err",
+      type: "assistant",
+      model: { id: "gemini-3.5-flash", providerID: "gemini-proxy" },
+      finish: "error",
+      error: { type: "provider.transport", message: "ECONNREFUSED: Unable to connect. Is the computer able to access the url?" },
+      content: [],
+      time: { created: 1, completed: 2 },
+    },
+  ]);
+  assert.equal(extracted.modelId, "gemini-3.5-flash");
+  assert.equal(extracted.providerID, "gemini-proxy");
+
+  class ErrorFinishClient extends FakeOpenCodeClient {
+    async prompt(sessionID, text) {
+      const entry = this._require(sessionID);
+      entry.messages.push({ id: "msg_u1", type: "user", text, time: { created: Date.now() } });
+      entry.messages.push({
+        id: "msg_a1",
+        type: "assistant",
+        model: { id: "gemini-3.5-flash", providerID: "gemini-proxy" },
+        finish: "error",
+        error: { type: "provider.transport", message: "ECONNREFUSED: Unable to connect. Is the computer able to access the url?" },
+        content: [],
+        time: { created: Date.now(), completed: Date.now() },
+      });
+      entry.busy = false;
+      return { id: "msg_u1" };
+    }
+  }
+  const store = new TaskStore(null);
+  const executor = new TaskExecutor({ store, events: new EventBus(), client: new ErrorFinishClient(), retryBaseMs: 5, defaultTimeoutMs: 60000 });
+  executor.start();
+  t.after(() => executor.stop());
+  const { task } = store.create({ title: "Provider down", instruction: "never lands", maxAttempts: 1 });
+  executor.enqueue(task.id);
+  const done = await executor.whenSettled(task.id, 5000);
+  assert.equal(done.status, "failed");
+  assert.match(done.error.message, /^\[gemini-proxy\/gemini-3\.5-flash\] ECONNREFUSED/);
 });
 
 test("sending instruction while running is rejected", async (t) => {

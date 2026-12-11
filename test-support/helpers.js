@@ -40,7 +40,10 @@ export async function makeServer(t, overrides = {}) {
   const dataDir = path.join(tmp, "data");
   const config = testConfig({ env: { AJAX_DATA_DIR: dataDir, AJAX_FILE_ROOTS: tmp, ...(overrides.env ?? {}) } });
   config.port = 0; // ephemeral
-  const runtime = buildRuntime(config);
+  const runtime = buildRuntime(config, {
+    screenshotService: overrides.screenshotService ?? null,
+    screenshotCaptureFn: overrides.screenshotCaptureFn ?? null,
+  });
   runtime.executor.retryBaseMs = overrides.retryBaseMs ?? 10;
   const { port } = await runtime.app.start();
   runtime.baseUrl = `http://127.0.0.1:${port}`;

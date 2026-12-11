@@ -2,6 +2,14 @@ node_modules/
 tunnel-client/
 .env
 .env.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+__pycache__/
+*.pyc
 data/
 logs/
 .tmp/

@@ -24,6 +24,7 @@
 | Health detail, tasks/results/events read | ✓ | ✓ | ✓ |
 | Sessions list/get/messages, files list/read | ✓ | ✓ | ✓ |
 | Create task, follow-up instruction, retry, cancel, interrupt | | ✓ | ✓ |
+| Desktop screenshot (`ajax_screenshot_desktop` MCP tool, explicit request only) | | ✓ | ✓ |
 | Direct session create/prompt/interrupt | | ✓ | ✓ |
 | Delete task/session, audit log, config summary | | | ✓ |
 
@@ -69,6 +70,25 @@ token. Use a viewer token for read-only integrations.
   inside it (403 otherwise) and must exist as directories. If unset, any
   existing absolute directory is accepted — appropriate for a personal
   loopback tool, too broad for shared/remote deployments: set the allowlist.
+
+## Desktop screenshot rules
+
+- MCP-only (`ajax_screenshot_desktop`, operator+): there is **no REST/HTTP
+  screenshot endpoint**, and the dashboard cookie is never honored for it
+  (MCP never accepts cookies).
+- Capture-on-explicit-call only: no timer, loop, recording, or background
+  capture exists in the code path. The tool description instructs clients
+  to call it only when the user explicitly asks for a screenshot.
+- Reuses Awayeyes' own capture (`agent/screen.py`: mss, Pillow fallback)
+  via its venv Python; if Awayeyes/Python is missing, capture is disabled
+  (`AJAX_SCREENSHOT_ENABLED=0`), or the process runs in a non-interactive
+  session where GDI capture fails, the tool fails closed with a tool error.
+- Images live in memory only: returned as an MCP `image` content block,
+  never written to disk, never included in text/`structuredContent`, task
+  state, or audit entries (audit records format/dimensions/size only).
+  Decoded size is capped (`AJAX_SCREENSHOT_MAX_BYTES`, default 6 MiB) so
+  responses stay within tunnel envelope limits; capture output is
+  magic-byte/size-validated before it is returned.
 
 ## Request validation
 

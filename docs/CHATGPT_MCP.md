@@ -157,7 +157,13 @@ Invoke-RestMethod http://127.0.0.1:18080/readyz
 Tunnel limits to be aware of: 120 s absolute deadline per MCP request
 (union of queue + execution), 10 MiB serialized envelope, 600 req/min per
 tunnel. AJAX tools fit comfortably: `ajax_create_task` replies immediately
-(work executes asynchronously in OpenCode) and responses are small.
+(work executes asynchronously in OpenCode) and responses are small. The
+one large-response tool is `ajax_screenshot_desktop`: its MCP `image`
+content block (base64) counts against the 10 MiB envelope, so it defaults
+to JPEG and AJAX caps decoded screenshots at 6 MiB
+(`AJAX_SCREENSHOT_MAX_BYTES`) — ask for `jpeg` with `maxWidth`/`maxHeight`
+caps for full-desktop captures over the tunnel rather than lossless PNG.
+Only invoke it when the user explicitly asks for a screenshot.
 
 ## Step 3 — Add it in ChatGPT (exact dialog values)
 

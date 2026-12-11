@@ -40,16 +40,26 @@ export function extractAssistantResult(messages = []) {
       }));
     const errorMessage =
       msg.error?.message ?? msg.error?.data?.message ?? (typeof msg.error === "string" ? msg.error : null);
+    // Which provider/model actually ran — the key diagnostic context when a
+    // provider transport fails (e.g. ECONNREFUSED from an unreachable proxy).
+    const modelId =
+      (typeof msg.model?.id === "string" && msg.model.id) || (typeof msg.modelID === "string" && msg.modelID) || null;
+    const providerID =
+      (typeof msg.model?.providerID === "string" && msg.model.providerID) ||
+      (typeof msg.providerID === "string" && msg.providerID) ||
+      null;
     return {
       text,
       tools,
       finish: msg.finish ?? null,
       errorMessage: errorMessage ? String(errorMessage).slice(0, 1000) : null,
       messageId: msg.id ?? null,
+      modelId,
+      providerID,
       hasAssistant: true,
     };
   }
-  return { text: "", tools: [], finish: null, errorMessage: null, messageId: null, hasAssistant: false };
+  return { text: "", tools: [], finish: null, errorMessage: null, messageId: null, modelId: null, providerID: null, hasAssistant: false };
 }
 
 export function unwrapData(json) {
@@ -125,6 +135,15 @@ export class OpenCodeClient {
       });
     }
     const text = await res.text();
+    // Bound retention of a malformed/runaway OpenCode response. 64 MiB is far
+    // above any legitimate session/message payload AJAX requests (200-message
+    // pages), and turns an unbounded body into an explicit error instead of
+    // unbounded memory use.
+    if (text.length > 64 * 1024 * 1024) {
+      throw new AjaxError(502, "opencode_error", `OpenCode ${method} ${pathname} response exceeded 64 MiB`, {
+        opencodeStatus: res.status,
+      });
+    }
     let json = null;
     if (text) {
       try {
@@ -170,23 +189,27 @@ export class OpenCodeClient {
 
   async activeSessions() {
     const { json } = await this._request("GET", "/api/session/active");
-    return unwrapData(json) ?? {};
+    const data = unwrapData(json);
+    // Callers do `sessionID in active`, which throws on primitives and is
+    // meaningless for arrays/strings. Anything but a plain object map is a
+    // malformed response; normalize to "nothing known active".
+    return data && typeof data === "object" && !Array.isArray(data) ? data : {};
   }
 
-  async createSession({ title, workspace, agent, model } = {}) {
+  async createSession({ title, workspace, agent, model } = {}, { timeoutMs } = {}) {
     const body = {};
     if (title) body.title = title;
     if (agent) body.agent = agent;
     if (model) body.model = model;
     if (workspace) body.location = { directory: workspace };
-    const { json } = await this._request("POST", "/api/session", { body });
+    const { json } = await this._request("POST", "/api/session", { body, timeoutMs });
     const session = unwrapData(json);
     if (!session?.id) throw new AjaxError(502, "opencode_error", "OpenCode create-session response had no session id");
     return session;
   }
 
-  async getSession(sessionID) {
-    const { json } = await this._request("GET", `/api/session/${encodeURIComponent(sessionID)}`);
+  async getSession(sessionID, { timeoutMs } = {}) {
+    const { json } = await this._request("GET", `/api/session/${encodeURIComponent(sessionID)}`, { timeoutMs });
     return unwrapData(json);
   }
 
@@ -194,9 +217,10 @@ export class OpenCodeClient {
     await this._request("DELETE", `/api/session/${encodeURIComponent(sessionID)}`);
   }
 
-  async prompt(sessionID, text) {
+  async prompt(sessionID, text, { timeoutMs } = {}) {
     const { json } = await this._request("POST", `/api/session/${encodeURIComponent(sessionID)}/prompt`, {
       body: { text },
+      timeoutMs,
     });
     return unwrapData(json);
   }
@@ -207,9 +231,9 @@ export class OpenCodeClient {
     });
   }
 
-  async listMessages(sessionID, { limit = 100, order = "asc" } = {}) {
+  async listMessages(sessionID, { limit = 100, order = "asc", timeoutMs } = {}) {
     const q = new URLSearchParams({ limit: String(limit), order });
-    const { json } = await this._request("GET", `/api/session/${encodeURIComponent(sessionID)}/message?${q}`);
+    const { json } = await this._request("GET", `/api/session/${encodeURIComponent(sessionID)}/message?${q}`, { timeoutMs });
     const data = unwrapData(json);
     return Array.isArray(data) ? data : [];
   }
@@ -245,6 +269,9 @@ export class OpenCodeClient {
             const { done, value } = await reader.read();
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
+            // A peer that never sends a frame delimiter must not grow this
+            // buffer without bound; drop the oversized partial frame.
+            if (buffer.length > 1024 * 1024) buffer = "";
             let idx;
             while ((idx = buffer.indexOf("\n\n")) !== -1) {
               const chunk = buffer.slice(0, idx);

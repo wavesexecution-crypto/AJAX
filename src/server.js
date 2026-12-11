@@ -3,35 +3,69 @@ import http from "node:http";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { authenticate, hashToken, requireRole } from "./auth.js";
+import { isLoopbackHost } from "./config.js";
 import { AjaxError, badRequest, forbidden, notFound, unauthorized } from "./errors.js";
 import { assertWorkspaceUsable, createMcpHandler, MCP_PROTOCOL_VERSIONS, SERVER_NAME, SERVER_VERSION, TOOLS } from "./mcp.js";
-import { validateCreateTask, validateInstruction, validatePagination, validateStatusFilter, LIMITS } from "./validate.js";
+import { validateCreateTask, validateInstruction, validateModel, validatePagination, validateStatusFilter, LIMITS } from "./validate.js";
 
 const STATIC_FILES = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
+  ["/progress.js", ["progress.js", "text/javascript; charset=utf-8"]],
+  ["/notifications.js", ["notifications.js", "text/javascript; charset=utf-8"]],
+  ["/task-form.js", ["task-form.js", "text/javascript; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
+  ["/logo.svg", ["logo.svg", "image/svg+xml"]],
+  ["/favicon.svg", ["logo.svg", "image/svg+xml"]],
+  ["/favicon-32.png", ["favicon-32.png", "image/png"]],
+  ["/favicon.png", ["favicon-32.png", "image/png"]],
+  ["/apple-touch-icon.png", ["apple-touch-icon.png", "image/png"]],
 ]);
 
 function sendJson(res, status, obj, headers = {}) {
+  if (res.writableEnded || res.destroyed) return;
   const body = JSON.stringify(obj);
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Content-Length": Buffer.byteLength(body),
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-    ...headers,
-  });
-  res.end(body);
+  try {
+    res.writeHead(status, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Length": Buffer.byteLength(body),
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      ...headers,
+    });
+    res.end(body);
+  } catch {
+    // Client disconnected mid-response; nothing useful left to do.
+  }
 }
 
 function sendApiError(res, err) {
-  if (err instanceof AjaxError) {
-    sendJson(res, err.status, { error: { code: err.code, message: err.message, ...(err.details !== undefined ? { details: err.details } : {}) } });
-  } else {
-    console.error("AJAX unhandled error", err);
-    sendJson(res, 500, { error: { code: "internal_error", message: "Internal server error" } });
+  try {
+    if (err instanceof AjaxError) {
+      sendJson(res, err.status, { error: { code: err.code, message: err.message, ...(err.details !== undefined ? { details: err.details } : {}) } });
+    } else {
+      console.error("AJAX unhandled error", err);
+      sendJson(res, 500, { error: { code: "internal_error", message: "Internal server error" } });
+    }
+  } catch {}
+}
+
+/** decodeURIComponent that turns malformed % escapes into a 400, not a 500. */
+function decodePathParam(v) {
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    throw badRequest("Invalid URL encoding in path");
+  }
+}
+
+/** Bound an insertion-ordered Map by evicting oldest entries past max. */
+function capMapByAge(map, max) {
+  while (map.size > max) {
+    const oldest = map.keys().next().value;
+    if (oldest === undefined) break;
+    map.delete(oldest);
   }
 }
 
@@ -57,8 +91,8 @@ function actorIp(req) {
 }
 
 export function createApp(deps) {
-  const { config, store, events, audit, client, executor, fileService } = deps;
-  const handleMcp = createMcpHandler({ store, executor, events, fileService, client, config, audit });
+  const { config, store, events, audit, client, executor, fileService, screenshotService } = deps;
+  const handleMcp = createMcpHandler({ store, executor, events, fileService, client, config, audit, screenshotService });
 
   // Short-lived SSE tickets: browsers' EventSource cannot send headers, so
   // clients exchange their API token (header, server-to-server or dashboard
@@ -73,6 +107,7 @@ export function createApp(deps) {
     }
     const ticket = randomBytes(32).toString("base64url");
     sseTickets.set(hashToken(ticket), { actor: { role: actor.role, keyId: actor.keyId }, expiresAt: now + SSE_TICKET_TTL_MS });
+    capMapByAge(sseTickets, 4096);
     return { ticket, expiresInSeconds: SSE_TICKET_TTL_MS / 1000 };
   }
   function actorFromSseTicket(url) {
@@ -88,11 +123,116 @@ export function createApp(deps) {
     return entry.actor;
   }
 
-  function actorFor(req, url, { allowSseTicket = false } = {}) {
+  // --- Local dashboard session (server-side credential bootstrap) ---
+  // The browser never sees a configured API token. On a loopback-bound
+  // server, a same-origin browser request may exchange the *server's own*
+  // configured operator credential for an opaque, HttpOnly session cookie;
+  // the server maps sha256(cookie) -> that operator actor, so the secret
+  // itself never leaves the server (not in JS, HTML, storage, URLs, logs,
+  // or responses). Bearer auth for MCP/other clients is unchanged, and
+  // cookie actors are only honored on /api routes (never on /mcp).
+  // Cookie-authenticated mutations additionally require the custom
+  // X-AJAX-Dashboard header (CSRF defense in depth alongside SameSite).
+  const DASHBOARD_COOKIE = "ajax_session";
+  const DASHBOARD_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  const dashboardSessions = new Map(); // sha256(sessionId) -> {actor, expiresAt}
+
+  function pruneDashboardSessions() {
+    const now = Date.now();
+    for (const [hash, entry] of dashboardSessions) {
+      if (entry.expiresAt <= now) dashboardSessions.delete(hash);
+    }
+  }
+
+  function dashboardCookieHeader(sessionId, maxAgeSeconds) {
+    // No Secure attribute: this cookie is only ever issued on loopback HTTP
+    // (bootstrap is disabled entirely when not loopback-bound). HttpOnly +
+    // SameSite=Strict + Path=/ contain it to the local dashboard origin.
+    return `${DASHBOARD_COOKIE}=${sessionId}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${maxAgeSeconds}`;
+  }
+
+  function presentedDashboardSession(req) {
+    const header = req.headers.cookie;
+    if (typeof header !== "string") return null;
+    for (const part of header.split(";")) {
+      const eq = part.indexOf("=");
+      if (eq === -1) continue;
+      if (part.slice(0, eq).trim() === DASHBOARD_COOKIE) {
+        const value = part.slice(eq + 1).trim();
+        return value ? value : null;
+      }
+    }
+    return null;
+  }
+
+  function dashboardSessionEntry(req) {
+    const presented = presentedDashboardSession(req);
+    if (!presented) return null;
+    const hash = hashToken(presented);
+    const entry = dashboardSessions.get(hash);
+    if (!entry) return null;
+    if (entry.expiresAt <= Date.now()) {
+      dashboardSessions.delete(hash);
+      return null;
+    }
+    return { hash, presented, entry };
+  }
+
+  function actorFromDashboardCookie(req) {
+    const found = dashboardSessionEntry(req);
+    return found ? { ...found.entry.actor, viaCookie: true } : null;
+  }
+
+  function issueDashboardSession(actor) {
+    pruneDashboardSessions();
+    const sessionId = randomBytes(32).toString("base64url");
+    dashboardSessions.set(hashToken(sessionId), {
+      actor: { role: actor.role, keyId: actor.keyId },
+      expiresAt: Date.now() + DASHBOARD_SESSION_TTL_MS,
+    });
+    capMapByAge(dashboardSessions, 4096);
+    return sessionId;
+  }
+
+  function isLoopbackAddress(addr) {
+    const a = String(addr ?? "").replace(/^::ffff:/, "").toLowerCase();
+    return a === "127.0.0.1" || a === "::1" || a === "localhost";
+  }
+
+  function requestHostName(req) {
+    return String(req.headers.host ?? "")
+      .replace(/:\d+$/, "")
+      .replace(/^\[/, "")
+      .replace(/\]$/, "")
+      .toLowerCase();
+  }
+
+  function dashboardBootstrapAllowed(req) {
+    // Strictly local: never mint sessions on a non-loopback-bound server,
+    // from a non-loopback client, or for a non-loopback Host (rebinding).
+    if (!isLoopbackHost(config.host)) return false;
+    if (!isLoopbackAddress(req.socket?.remoteAddress)) return false;
+    if (!["127.0.0.1", "localhost", "::1"].includes(requestHostName(req))) return false;
+    if (req.headers["x-ajax-dashboard"] !== "1") return false;
+    // Browsers always send Origin on POST fetch; require a loopback one.
+    const origin = req.headers.origin;
+    if (!origin) return false;
+    try {
+      if (!["127.0.0.1", "localhost", "::1"].includes(new URL(origin).hostname.toLowerCase())) return false;
+    } catch {
+      return false;
+    }
+    const fetchSite = req.headers["sec-fetch-site"];
+    if (fetchSite && !["same-origin", "none"].includes(String(fetchSite).toLowerCase())) return false;
+    return true;
+  }
+
+  function actorFor(req, url, { allowSseTicket = false, allowDashboardCookie = false } = {}) {
     if (config.tokens.length === 0 && config.insecureDev) {
       return { role: "admin", keyId: "dev-insecure" };
     }
     let actor = authenticate(req.headers, config.tokens);
+    if (!actor && allowDashboardCookie) actor = actorFromDashboardCookie(req);
     if (!actor && allowSseTicket) actor = actorFromSseTicket(url);
     return actor;
   }
@@ -110,6 +250,11 @@ export function createApp(deps) {
     const lastEventId = Number.parseInt(req.headers["last-event-id"] ?? "", 10);
     const afterParam = Number.parseInt(url.searchParams.get("after") ?? "", 10);
     const afterSeq = Number.isFinite(lastEventId) ? lastEventId : Number.isFinite(afterParam) ? afterParam : 0;
+    if (afterSeq > 0 && typeof events.window === "function" && events.window(afterSeq, taskId).gap) {
+      // The replay window evicted events this client never saw. The stream
+      // continues with what remains; the gap is logged (seq numbers only).
+      console.warn(`AJAX: SSE replay gap for ${taskId ? `task ${taskId}` : "all tasks"}: requested after seq ${afterSeq}, earliest retained is ${events.earliestSeq?.()}`);
+    }
     res.writeHead(200, {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache",
@@ -222,7 +367,9 @@ export function createApp(deps) {
         res.writeHead(200, {
           "Content-Type": contentType,
           "Content-Length": data.length,
-          "Cache-Control": "no-cache",
+          // no-store: a browser must never keep serving a stale dashboard
+          // bundle after the files on disk change (no validators are sent).
+          "Cache-Control": "no-store",
           "X-Content-Type-Options": "nosniff",
           "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'",
         });
@@ -236,7 +383,7 @@ export function createApp(deps) {
       // --- Everything under /api requires authentication (except minimal health) ---
       if (pathname.startsWith("/api/")) {
         if (pathname === "/api/health" && method === "GET") {
-          const actor = actorFor(req, url);
+          const actor = actorFor(req, url, { allowDashboardCookie: true });
           const wantsDetail = url.searchParams.get("detail") === "1";
           if (wantsDetail && !actor) throw unauthorized("Authentication required for detailed health");
           const base = { status: "ok", service: SERVER_NAME, version: SERVER_VERSION };
@@ -250,8 +397,63 @@ export function createApp(deps) {
           return sendJson(res, 200, { ...base, opencode, counts, uptimeSeconds: Math.round(process.uptime()) });
         }
 
+        // --- Dashboard session bootstrap (unauthenticated by design; the
+        // credential used is server-side only and never sent to the client) ---
+        if (pathname === "/api/dashboard/bootstrap" && method === "POST") {
+          await readJsonBody(req).catch(() => ({}));
+          const operator = config.tokens.find((t) => t.role === "operator");
+          if (!dashboardBootstrapAllowed(req) || !operator) {
+            throw forbidden("Automatic local dashboard sign-in is unavailable on this server");
+          }
+          const actor = { role: operator.role, keyId: operator.keyId };
+          const sessionId = issueDashboardSession(actor);
+          audit?.record({ actor, action: "dashboard.session.bootstrap", target: null, outcome: "ok", ip });
+          return sendJson(
+            res,
+            200,
+            { authenticated: true, role: actor.role },
+            { "Set-Cookie": dashboardCookieHeader(sessionId, Math.floor(DASHBOARD_SESSION_TTL_MS / 1000)) },
+          );
+        }
+
+        if (pathname === "/api/dashboard/session" && method === "GET") {
+          const found = dashboardSessionEntry(req);
+          if (found) {
+            // Sliding renewal: keep an actively used local session alive.
+            found.entry.expiresAt = Date.now() + DASHBOARD_SESSION_TTL_MS;
+            return sendJson(
+              res,
+              200,
+              { authenticated: true, role: found.entry.actor.role, via: "cookie" },
+              { "Set-Cookie": dashboardCookieHeader(found.presented, Math.floor(DASHBOARD_SESSION_TTL_MS / 1000)) },
+            );
+          }
+          if (config.tokens.length === 0 && config.insecureDev) {
+            return sendJson(res, 200, { authenticated: true, role: "admin", via: "dev" });
+          }
+          throw unauthorized("No dashboard session");
+        }
+
+        if (pathname === "/api/dashboard/logout" && method === "POST") {
+          await readJsonBody(req).catch(() => ({}));
+          if (req.headers["x-ajax-dashboard"] !== "1") {
+            throw forbidden("Dashboard logout requires the X-AJAX-Dashboard header");
+          }
+          const found = dashboardSessionEntry(req);
+          if (found) dashboardSessions.delete(found.hash);
+          audit?.record({ actor: found?.entry.actor ?? null, action: "dashboard.session.logout", target: null, outcome: "ok", ip });
+          return sendJson(res, 200, { authenticated: false }, { "Set-Cookie": dashboardCookieHeader("", 0) });
+        }
+
         const isSse = pathname === "/api/events" || /^\/api\/tasks\/[^/]+\/events$/.test(pathname);
-        const actor = requireActor(req, url, { allowSseTicket: isSse });
+        const actor = requireActor(req, url, { allowSseTicket: isSse, allowDashboardCookie: true });
+
+        // CSRF: cookie-authenticated mutations must carry the custom header
+        // that cross-site forms/simple requests cannot set. Bearer and SSE
+        // ticket actors are unaffected.
+        if (actor.viaCookie && !["GET", "HEAD", "OPTIONS"].includes(method) && req.headers["x-ajax-dashboard"] !== "1") {
+          throw forbidden("Dashboard session requests require the X-AJAX-Dashboard header");
+        }
 
         if (pathname === "/api/tasks/summary" && method === "GET") {
           requireRole(actor, "viewer");
@@ -293,7 +495,7 @@ export function createApp(deps) {
 
         const taskMatch = pathname.match(/^\/api\/tasks\/([^/]+)(?:\/(.+))?$/);
         if (taskMatch) {
-          const taskId = decodeURIComponent(taskMatch[1]);
+          const taskId = decodePathParam(taskMatch[1]);
           const sub = taskMatch[2] ?? "";
           if (sub === "" && method === "GET") {
             requireRole(actor, "viewer");
@@ -376,15 +578,22 @@ export function createApp(deps) {
             if (!["title", "workspace", "agent", "model"].includes(key)) throw badRequest(`Unknown field "${key}"`);
           }
           if (body.title !== undefined && (typeof body.title !== "string" || body.title.length > LIMITS.title)) throw badRequest("title must be a string <= 200 chars");
-          if (body.workspace !== undefined) assertWorkspaceUsable(body.workspace, config.workspaceRoots);
-          const session = await client.createSession({ title: body.title, workspace: body.workspace, agent: body.agent, model: body.model });
+          if (body.workspace !== undefined && body.workspace !== null) {
+            if (typeof body.workspace !== "string") throw badRequest("workspace must be a string");
+            assertWorkspaceUsable(body.workspace, config.workspaceRoots);
+          }
+          if (body.agent !== undefined && body.agent !== null && (typeof body.agent !== "string" || body.agent.length > LIMITS.agentName)) {
+            throw badRequest(`agent must be a string <= ${LIMITS.agentName} chars`);
+          }
+          const model = body.model !== undefined && body.model !== null ? validateModel(body.model) : undefined;
+          const session = await client.createSession({ title: body.title, workspace: body.workspace ?? undefined, agent: body.agent ?? undefined, model });
           audit?.record({ actor, action: "session.create", target: session.id, outcome: "ok", ip });
           return sendJson(res, 201, { session });
         }
 
         const sessionMatch = pathname.match(/^\/api\/sessions\/([^/]+)(?:\/(.+))?$/);
         if (sessionMatch) {
-          const sessionID = decodeURIComponent(sessionMatch[1]);
+          const sessionID = decodePathParam(sessionMatch[1]);
           const sub = sessionMatch[2] ?? "";
           if (sub === "" && method === "GET") {
             requireRole(actor, "viewer");
@@ -479,6 +688,11 @@ export function createApp(deps) {
               fileRoots: config.fileRoots,
               workspaceRoots: config.workspaceRoots,
               tokenRoles: config.tokens.map((t) => ({ role: t.role, keyId: t.keyId })),
+              defaultAgent: config.defaultAgent ?? null,
+              defaultModel: config.defaultModel ?? null,
+              screenshot: config.screenshot
+                ? { enabled: config.screenshot.enabled, timeoutMs: config.screenshot.timeoutMs, maxBytes: config.screenshot.maxBytes }
+                : null,
               opencode: { baseUrl: config.opencode.mock ? "fake://opencode (mock)" : config.opencode.baseUrl },
             },
           });
@@ -516,6 +730,13 @@ export function createApp(deps) {
     },
     async close() {
       executor.stop();
+      // Bounded drain: give in-flight dispatches a brief chance to reach a
+      // terminal state and persist it before the store flush. Anything
+      // still running after the bound is recovered as interrupted on the
+      // next boot (at-least-once), never silently dropped.
+      try {
+        await executor?.whenIdle?.(3000);
+      } catch {}
       server.closeAllConnections?.();
       await new Promise((resolve) => server.close(resolve));
       store.flush();
@@ -546,6 +767,9 @@ export const OPENAPI = {
     "/api/tasks/{id}/events": { get: { summary: "SSE stream of task events (viewer+; Authorization header or ?ticket= from POST /api/sse-ticket; Last-Event-ID replay)", responses: { 200: { description: "text/event-stream" } } } },
     "/api/events": { get: { summary: "SSE stream of all events (viewer+; header or ?ticket=)", responses: { 200: { description: "text/event-stream" } } } },
     "/api/sse-ticket": { post: { summary: "Issue a short-lived (5 min) SSE ticket for EventSource clients (viewer+). API tokens must never be placed in URLs.", responses: { 200: { description: "Ticket" } } } },
+    "/api/dashboard/bootstrap": { post: { summary: "Local dashboard auto sign-in (loopback-bound server + loopback client + same-origin only): exchanges the server-configured operator credential for an HttpOnly session cookie. Never returns any secret. Requires X-AJAX-Dashboard: 1 header and a loopback Origin.", responses: { 200: { description: "Session cookie issued", }, 403: { description: "Unavailable on this server" } } } },
+    "/api/dashboard/session": { get: { summary: "Report whether the request carries a valid dashboard session cookie (or dev-insecure admin). Renews the session expiry.", responses: { 200: { description: "Authenticated" } } } },
+    "/api/dashboard/logout": { post: { summary: "Revoke the dashboard session cookie. Requires X-AJAX-Dashboard: 1 header.", responses: { 200: { description: "Signed out" } } } },
     "/api/tasks/summary": { get: { summary: "Task counts by status (viewer+)", responses: { 200: { description: "Counts" } } } },
     "/api/sessions": {
       get: { summary: "List OpenCode sessions (viewer+)", responses: { 200: { description: "Sessions" } } },
