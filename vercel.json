@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "routes": [
+    { "src": "/css/(.*)", "dest": "/ample-capital-dashboard/public/css/$1" },
+    { "src": "/js/(.*)", "dest": "/ample-capital-dashboard/public/js/$1" },
+    { "src": "/assets/(.*)", "dest": "/ample-capital-dashboard/public/assets/$1" },
+    { "src": "/favicon-32\\.png", "dest": "/ample-capital-dashboard/public/favicon-32\\.png" },
+    { "src": "/apple-touch-icon\\.png", "dest": "/ample-capital-dashboard/public/apple-touch-icon\\.png" },
+    { "src": "/logo\\.svg", "dest": "/ample-capital-dashboard/public/logo\\.svg" },
+    { "src": "/(.*)", "dest": "/ample-capital-dashboard/public/index.html" }
+  ]
+}
