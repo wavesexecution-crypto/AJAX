@@ -10,6 +10,7 @@
     { "src": "/favicon-32\\.png", "dest": "/ample-capital-dashboard/public/favicon-32\\.png" },
     { "src": "/apple-touch-icon\\.png", "dest": "/ample-capital-dashboard/public/apple-touch-icon\\.png" },
     { "src": "/logo\\.svg", "dest": "/ample-capital-dashboard/public/logo\\.svg" },
+    { "src": "/api/(.*)", "status": 404 },
     { "src": "/(.*)", "dest": "/ample-capital-dashboard/public/index.html" }
   ]
 }
