@@ -1,0 +1,527 @@
+/* AMPL Capital Dashboard — visual system
+   Palette verified from https://amplcapital.com rendered styles 2026-12-11
+   (see docs/BRAND_REFERENCE.md). Internal variable names retained from v1;
+   VALUES now map to AMPL tokens:
+   --plum = brand teal CTA #028D82 · --plum-deep = deep teal #006969
+   --navy = heading/footer teal #006969 · --peach = brand gold #F3CC00
+   (site banner muted gold #C8A96A, link rust #CA3C08 — see BRAND_REFERENCE)
+   Type: Montserrat headings (site heading font) + system body stack. */
+:root{
+  --plum:#028D82; --plum-deep:#006969; --plum-soft:#E3F3F1;
+  --navy:#006969; --navy-2:#028D82;
+  --slate:#5F716E; --slate-soft:#E9F1EE;
+  --peach:#F3CC00;
+  --ink:#2B3533; --muted:#555555; --faint:#96A39E;
+  --paper:#F8FAF9; --card:#ffffff; --line:#DCE8E4;
+  --ok:#1e7a4c; --ok-bg:#e6f4ec;
+  --warn:#9a6a12; --warn-bg:#fdf1da;
+  --bad:#b3261e; --bad-bg:#fdecea;
+  --info:#2b4c9b; --info-bg:#e8eefc;
+  --radius:10px; --radius-s:7px;
+  /* Shared design contract (uniformity pass): one control height, one
+     control radius, one page gutter per breakpoint, documented variants
+     only — compact (.btn.small 32px), touch (44px ≤700px), modal (12px). */
+  --control-h:38px; --control-h-touch:44px; --control-h-compact:32px;
+  --radius-control:8px; --radius-panel:10px; --radius-modal:12px;
+  --gutter:28px;
+  --font-display:"Fraunces",Georgia,"Times New Roman",serif;
+  --font-ui:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  /* Motion easings adapted from the SEAI reference implementation
+     (D:\CIWBAIAU\blue-landing): glass components use a 250ms
+     cubic-bezier(0.1,0.4,0.2,1); liquid-metal buttons use a spring
+     cubic-bezier(0.34,1.56,0.64,1). Durations are shortened for an
+     operational UI; see docs/DESIGN_REFERENCE_SEAI.md. */
+  --ease-liquid:cubic-bezier(0.1,0.4,0.2,1);
+  --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
+  --shadow:0 1px 2px rgba(0,79,79,.06),0 8px 24px -12px rgba(0,79,79,.18);
+  --shadow-lg:0 24px 60px -18px rgba(0,79,79,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font-ui);color:var(--ink);background:var(--paper);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+/* SEAI's fixed animated-noise backdrop, translated for a light operational
+   UI: two barely-there brand glows (static gradients — no shader, no GPU
+   cost, nothing moving behind data). */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(560px 380px at 12% -6%, rgba(2,141,130,.10), transparent 65%),
+    radial-gradient(640px 420px at 96% 0%, rgba(0,105,105,.08), transparent 65%),
+    radial-gradient(520px 460px at 78% 108%, rgba(243,204,0,.10), transparent 65%);}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:560;color:var(--navy);line-height:1.18;letter-spacing:-.01em;margin:0}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+a{color:var(--plum)}
+:focus-visible{outline:2px solid var(--peach);outline-offset:2px;border-radius:4px}
+::selection{background:var(--plum);color:#fff}
+
+/* ---------- App frame / sidebar (quiet editorial + enterprise register) ---------- */
+.app{display:grid;grid-template-columns:272px 1fr;min-height:100vh}
+.sidebar{background:linear-gradient(180deg,#004B4B 0%,#005F5F 58%,#006969 100%);color:#EAF4F2;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden}
+/* Drawer backdrop: fixed + hidden by default at every width (so it never
+   participates in layout); the ≤900px media query below reveals it while
+   the drawer is open. */
+.sidebar-scrim{position:fixed;inset:0;z-index:74;background:rgba(0,43,43,.48);opacity:0;pointer-events:none;transition:opacity .24s var(--ease-liquid)}
+.brand{flex:none;padding:24px 22px 18px;border-bottom:1px solid rgba(255,255,255,.10)}
+/* Official AMPL Capital wordmark (white variant, 1599x495 intrinsic aspect).
+   Width-driven sizing with preserved aspect ratio — never height-cropped —
+   and capped at 100% of the brand block so narrow drawers cannot clip it. */
+.brand-logo{width:min(178px,100%);height:auto;aspect-ratio:1599/495;display:block;object-fit:contain;object-position:left center}
+.brand-caption{margin-top:12px;font-size:10px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:rgba(234,244,242,.58)}
+.nav{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 18px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+.nav::-webkit-scrollbar{width:6px}
+.nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:99px}
+.nav::-webkit-scrollbar-track{background:transparent}
+.nav-label{display:flex;align-items:center;gap:12px;font-size:10px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:rgba(234,244,242,.48);padding:18px 10px 7px}
+.nav-label:first-child{padding-top:2px}
+.nav-label::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.10)}
+.nav a{display:flex;align-items:center;gap:11px;padding:9px 10px;min-height:38px;border-radius:7px;color:rgba(234,244,242,.82);text-decoration:none;font-size:13.5px;font-weight:500;letter-spacing:.01em;transition:background .22s var(--ease-liquid),color .22s var(--ease-liquid)}
+.nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav a:active{background:rgba(255,255,255,.09)}
+.nav a.active{background:rgba(255,255,255,.08);color:#fff;box-shadow:inset 2px 0 0 var(--peach);animation:nav-in .25s var(--ease-liquid)}
+@keyframes nav-in{from{opacity:.55}to{opacity:1}}
+.nav .ico{width:18px;height:18px;display:grid;place-items:center;color:rgba(234,244,242,.68);flex:none}
+.nav .ico svg{display:block}
+.nav a:hover .ico,.nav a.active .ico{color:#fff}
+.nav .count{margin-left:auto;font-size:12px;font-weight:600;color:var(--peach);font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;flex:none}
+.nav .count.warn{color:#FFD34D}
+.side-foot{flex:none;border-top:1px solid rgba(255,255,255,.10);padding:15px 22px 18px;font-size:11.5px;line-height:1.6;color:rgba(234,244,242,.66)}
+.side-foot-title{font-weight:600;color:#fff;font-size:12px;letter-spacing:.02em}
+.side-foot-note{color:rgba(234,244,242,.42);font-size:11px}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(251,249,251,.82);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:12px 28px}
+.topbar h1{font-size:22px;font-weight:560}
+.crumbs{font-size:12.5px;color:var(--muted)}
+.searchbox{margin-left:auto;position:relative;width:min(380px,42vw)}
+.searchbox input{width:100%;padding:9px 14px 9px 36px;min-height:var(--control-h);line-height:1.2;border:1px solid var(--line);border-radius:var(--radius-control);background:#fff;font-size:14px}
+.searchbox .sico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--faint);display:grid;place-items:center;pointer-events:none}
+.search-results{position:absolute;top:calc(100% + 8px);left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-lg);overflow:hidden;z-index:50}
+.search-results button{display:flex;width:100%;gap:10px;align-items:center;padding:10px 14px;background:none;border:0;text-align:left;font-size:14px}
+.search-results button:hover{background:var(--plum-soft)}
+.search-results .kind{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--plum);background:var(--plum-soft);border-radius:6px;padding:2px 7px;flex:none}
+.user-chip{display:flex;align-items:center;gap:10px}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--plum);color:#fff;display:grid;place-items:center;font-weight:600;font-size:12px;letter-spacing:.03em;font-family:var(--font-ui);flex:none}
+.avatar.navy{background:var(--navy)} .avatar.slate{background:var(--slate)} .avatar.plumsoft{background:#3AA79C}
+.user-meta{line-height:1.15}
+.user-meta b{font-size:13.5px;color:var(--navy);display:block}
+.user-meta span{font-size:12px;color:var(--muted)}
+/* Custom "Act as" dropdown (replaces native select; same role-switch behaviour) */
+.role-menu-wrap{position:relative}
+.role-chip{display:flex;align-items:center;gap:9px;background:none;border:1px solid transparent;border-radius:10px;padding:4px 8px 4px 4px;color:var(--navy);transition:background .2s var(--ease-liquid),border-color .2s var(--ease-liquid)}
+.role-chip:hover{background:var(--plum-soft);border-color:var(--line)}
+.role-chip .chev{color:var(--muted);display:grid;place-items:center;transition:transform .2s var(--ease-liquid)}
+.role-menu-wrap[data-open="true"] .role-chip .chev{transform:rotate(180deg)}
+.role-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:248px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg);padding:6px;z-index:90;animation:anna-in .18s var(--ease-liquid)}
+.role-menu-label{font-size:10px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding:6px 10px 4px}
+.role-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;color:var(--ink)}
+.role-opt:hover,.role-opt:focus-visible{background:#F2F8F7;outline:none}
+.role-opt[aria-selected="true"]{background:var(--plum-soft)}
+.role-opt .avatar{width:30px;height:30px;font-size:11px}
+.role-opt-name{display:block;font-size:13px;font-weight:600;color:var(--navy)}
+.role-opt-role{display:block;font-size:11.5px;color:var(--muted)}
+.role-check{margin-left:auto;color:var(--plum);display:grid;place-items:center;flex:none}
+
+.demo-banner{margin:18px 28px 0;padding:10px 16px;border:1px dashed var(--plum);background:var(--plum-soft);border-radius:var(--radius-s);font-size:13px;color:var(--plum-deep);display:flex;gap:10px;align-items:center}
+/* SEAI "animate-pulse" live dot, translated to the Ample plum accent. */
+.live-dot{width:9px;height:9px;border-radius:50%;background:var(--plum);flex:none;animation:live-pulse 2s ease-in-out infinite}
+@keyframes live-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+.demo-banner b{font-family:"Fraunces"}
+
+.content{padding:22px var(--gutter) 60px;max-width:1440px;width:100%;margin:0 auto}
+/* Route-enter motion (SEAI's smooth section reveals, translated): applied
+   by app.js ONLY on actual navigation, never on filter/re-render updates,
+   so typing and mutations never replay it. */
+@keyframes view-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.view-enter>*{animation:view-in .3s var(--ease-liquid) both}
+.view-enter>*:nth-child(2){animation-delay:.05s}
+.view-enter>*:nth-child(3){animation-delay:.1s}
+.view-enter>*:nth-child(n+4){animation-delay:.14s}
+.view-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin:4px 0 16px}
+h4{font-family:var(--font-ui);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--navy)}
+.view-head h2{font-size:28px;font-weight:560}
+.view-head p{margin:4px 0 0;color:var(--muted);max-width:680px;font-size:14px}
+.view-head .spacer{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+
+/* ---------- Buttons / forms ---------- */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:600;font-size:14px;line-height:1.2;min-height:var(--control-h);border-radius:var(--radius-control);padding:9px 15px;text-decoration:none;box-shadow:0 1px 1px rgba(0,79,79,.05);position:relative;overflow:hidden;transition:transform .25s var(--ease-spring),box-shadow .25s var(--ease-liquid),border-color .25s var(--ease-liquid),background .25s var(--ease-liquid)}
+.btn:hover{border-color:var(--slate);transform:translateY(-1px);box-shadow:0 6px 16px -8px rgba(0,79,79,.35)}
+/* Press physics from SEAI's liquid-metal button: settle down-in on press. */
+.btn:active{transform:translateY(1px) scale(.98);box-shadow:0 1px 3px rgba(0,79,79,.18)}
+.btn.primary{background:var(--plum);border-color:var(--plum-deep);color:#fff}
+.btn.primary:hover{background:var(--plum-deep)}
+/* Sheen sweep on primary actions (decorative; content stays on top). */
+/* Click ripple (SEAI liquid-metal button micro-interaction; JS adds the
+   span at the pointer position, CSS animates it — disabled under
+   prefers-reduced-motion below and skipped in JS when reduced). */
+.btn-ripple{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.45) 0%,rgba(255,255,255,0) 70%);transform:translate(-50%,-50%) scale(0);animation:btn-ripple .6s ease-out forwards;pointer-events:none}
+@keyframes btn-ripple{to{transform:translate(-50%,-50%) scale(4);opacity:0}}
+.btn.ghost{border-color:transparent;box-shadow:none;color:var(--plum)}
+.btn.danger{background:#fff;border-color:#e5b4b0;color:var(--bad)}
+.btn.small{padding:6px 12px;min-height:var(--control-h-compact);font-size:12.5px;border-radius:var(--radius-control)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:13px}
+.field label{font-size:12.5px;font-weight:600;color:var(--navy);letter-spacing:.02em}
+.field .hint{font-size:12px;color:var(--muted);font-weight:400}
+.field input,.field select,.field textarea{padding:9px 11px;min-height:var(--control-h);line-height:1.2;border:1px solid var(--line);border-radius:var(--radius-control);background:#fff;font-size:14px;color:var(--ink);transition:border-color .2s var(--ease-liquid),box-shadow .2s var(--ease-liquid)}
+.field input:focus,.field select:focus,.field textarea:focus,.searchbox input:focus,.toolbar select:focus,.toolbar input[type="search"]:focus{border-color:var(--plum);box-shadow:0 0 0 3px var(--plum-soft);outline:none}
+.field textarea{min-height:84px;resize:vertical}
+.field .err{color:var(--bad);font-size:12.5px;font-weight:500}
+.field.invalid input,.field.invalid select,.field.invalid textarea{border-color:var(--bad)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.form-grid .full{grid-column:1/-1}
+
+/* ---------- Cards / KPI ---------- */
+.grid-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:var(--plum)}
+.kpi.navy::before{background:var(--navy)} .kpi.slate::before{background:var(--slate)} .kpi.peach::before{background:var(--peach)} .kpi.red::before{background:var(--bad)}
+.kpi .k-label{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.kpi .k-value{font-family:var(--font-display);font-size:42px;font-weight:500;color:var(--navy);line-height:1.05;margin:6px 0 3px;font-variant-numeric:tabular-nums}
+.kpi{transition:transform .25s var(--ease-liquid),box-shadow .25s var(--ease-liquid),border-color .25s var(--ease-liquid)}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg);border-color:#CFE3DE}
+.kpi .k-note{font-size:12.5px;color:var(--muted)}
+.kpi button.k-link{background:none;border:0;color:var(--plum);font-weight:600;font-size:12.5px;padding:0;margin-top:6px}
+.kpi button.k-link:focus-visible{outline:none;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--peach);text-decoration-thickness:2px}
+.svc-card{display:flex;flex-direction:column}
+.svc-card .detail-grid{padding-bottom:16px;grid-template-columns:1fr auto}
+.svc-card .detail-grid dd{text-align:right;font-variant-numeric:tabular-nums}
+.svc-card .detail-grid dt{white-space:nowrap}
+.svc-group{display:flex;flex-direction:column}
+.svc-group .note-box{margin-top:auto}
+.svc-link{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;color:var(--plum);font-weight:600;font-size:13px;text-decoration:none}
+.svc-link:hover{text-decoration:underline;text-underline-offset:3px}
+.svc-link:focus-visible{outline:2px solid var(--peach);outline-offset:3px;border-radius:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;transition:box-shadow .25s var(--ease-liquid),border-color .25s var(--ease-liquid)}
+.card:hover{border-color:#CFE3DE;box-shadow:0 2px 4px rgba(0,79,79,.07),0 14px 34px -16px rgba(0,79,79,.25)}
+.card.lift{transition:transform .25s var(--ease-spring),box-shadow .25s var(--ease-liquid),border-color .25s var(--ease-liquid)}
+.card.lift:hover{transform:translateY(-3px)}
+/* "Liquid frame" — SEAI's LiquidMetalBorder technique (shader masked to the
+   border ring, content untouched) translated to a pure-CSS animated
+   gradient ring in Ample colours. The mask gate ensures browsers without
+   mask-composite support simply show the element's own border. */
+.liquid-frame{position:relative}
+@supports (mask-composite:exclude) or (-webkit-mask-composite:xor){
+  .liquid-frame::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+    background:linear-gradient(120deg,var(--plum),var(--peach),var(--navy),var(--plum));
+    background-size:230% 230%;
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    animation:liquid-shift 9s ease-in-out infinite alternate}
+}
+@keyframes liquid-shift{from{background-position:0% 50%}to{background-position:100% 50%}}
+.card h3{font-size:16px;margin-bottom:4px}
+.card .card-sub{font-size:13px;color:var(--muted);margin:0 0 14px}
+.grid-2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+@media (max-width:1100px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+/* Pipeline rail — AMPL Wealth's published approach: understand · structure · track */
+.rail{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-bottom:18px}
+.rail-step{flex:1 1 110px;background:#fff;border:1px solid var(--line);padding:12px 14px;position:relative}
+.rail-step:first-child{border-radius:var(--radius-s) 0 0 var(--radius-s)}
+.rail-step:last-child{border-radius:0 var(--radius-s) var(--radius-s) 0}
+.rail-step+.rail-step{border-left:0}
+.rail-step .r-name{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--navy)}
+.rail-step .r-num{font-family:"Fraunces";font-size:22px;font-weight:700;color:var(--plum)}
+.rail-step.dim .r-num{color:var(--faint)}
+.rail-step{transition:background .25s var(--ease-liquid)}
+.rail-step:hover{background:#F2F8F7}
+.rail-step .r-num{font-variant-numeric:tabular-nums}
+.rail-word{display:flex;align-items:center;justify-content:center;padding:0 6px;color:var(--peach);font-family:"Fraunces";font-weight:700;font-size:12px;letter-spacing:.15em}
+
+/* ---------- Tables / toolbars ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+/* Global Search workspace (designed mobile-first, desktop-equivocal) */
+.gs-saved{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.gs-saved:empty{display:none}
+.gs-shell{padding:0;overflow:hidden}
+.gs-toolbar{display:flex;flex-direction:column;gap:10px;padding:16px 16px 12px}
+.gs-query-row{display:grid;grid-template-columns:1fr auto;gap:10px}
+.gs-query-row .gs-input{min-width:0}
+.gs-export{white-space:nowrap}
+.gs-filter-row{display:grid;grid-template-columns:minmax(200px,340px) auto 1fr;gap:10px;align-items:center}
+.gs-filter-row select{min-width:0}
+.gs-count{justify-self:start}
+.gs-input{padding:9px 11px;min-height:var(--control-h);height:var(--control-h);line-height:1.2;border:1px solid var(--line);border-radius:var(--radius-control);background:#fff;font-size:14px;color:var(--ink);transition:border-color .2s var(--ease-liquid),box-shadow .2s var(--ease-liquid)}
+.gs-input:focus{border-color:var(--plum);box-shadow:0 0 0 3px var(--plum-soft);outline:none}
+.gs-bulk{border-top:1px solid var(--line);background:#FBFCFB;padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px}
+.gs-section-label{font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.gs-sel-note{letter-spacing:.02em;text-transform:none;font-weight:500}
+.gs-bulk-row{display:grid;grid-template-columns:minmax(200px,380px) auto;gap:8px}
+.gs-bulk-row .gs-input{min-width:0}
+.gs-results{padding:4px 16px 14px}
+.gs-pagination{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 16px}
+.gs-pagination .tb-label{margin:0 auto}
+.gs-pagination .btn:disabled{opacity:.45;cursor:not-allowed}
+/* Import dropzone */
+.imp-drop{border:1.5px dashed var(--slate);border-radius:var(--radius-modal);background:#FBFCFB;padding:26px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px;transition:border-color .2s var(--ease-liquid),background .2s var(--ease-liquid);cursor:pointer;margin-bottom:14px}
+.imp-drop:hover{border-color:var(--plum)}
+.imp-drop:focus-visible{outline:2px solid var(--peach);outline-offset:2px}
+.imp-drop.drag-over{border-color:var(--plum);border-style:solid;background:var(--plum-soft)}
+.imp-drop.has-file{border-style:solid;border-color:var(--plum)}
+.imp-drop.disabled{opacity:.55;pointer-events:none}
+.imp-drop-icon{color:var(--plum);display:grid;place-items:center}
+.imp-drop-title{font-family:var(--font-display);font-size:17px;font-weight:560;color:var(--navy)}
+.imp-drop-sub{font-size:12.5px;color:var(--muted)}
+.imp-fileinfo{font-size:12.5px;color:var(--plum-deep);font-weight:600;min-height:16px}
+.imp-target-row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.imp-target-field{flex:1 1 260px;margin-bottom:0}
+.imp-recordtype{flex:1 1 260px}
+.imp-recordtype .field{margin-bottom:0}
+@media (max-width:700px){
+  .gs-toolbar{padding:14px 14px 10px}
+  .gs-bulk,.gs-pagination{padding-left:14px;padding-right:14px}
+  .gs-results{padding-left:14px;padding-right:14px}
+  .gs-shell .btn,.gs-shell select,.gs-shell input{min-height:44px}
+  .gs-filter-row{grid-template-columns:1fr 1fr}
+  .gs-count{grid-column:1/-1}
+  .gs-bulk-row{grid-template-columns:1fr auto}
+  .gs-export{padding-left:12px;padding-right:12px}
+}
+.toolbar select,.toolbar input[type="search"]{padding:8px 11px;min-height:var(--control-h);height:var(--control-h);line-height:1.2;border:1px solid var(--line);border-radius:var(--radius-control);background:#fff;font-size:14px}
+.field select{height:var(--control-h)}
+@media (max-width:700px){
+  .toolbar>select,.toolbar>input[type="search"]{flex:1 1 44%}
+  .toolbar .btn{flex:0 0 auto}
+  .card{padding:16px}
+  .demo-banner{padding:9px 12px;font-size:12.5px}
+  /* Uniform 44px touch targets for every standard control on mobile.
+     (Placed after the base rules above so the cascade resolves correctly.) */
+  .btn,.btn.small,.field input,.field select,.toolbar select,.toolbar input[type="search"],.searchbox input,.gs-input{min-height:var(--control-h-touch)}
+  /* Deliberate responsive composition: secondary table columns yield on
+     small screens (shared utility, used across Leads/Clients/Tasks/
+     Support/Onboarding/Team/Reports/Search/Import/Config tables). */
+  .col-hide-sm{display:none}
+  .table-wrap table{min-width:480px}
+}
+.toolbar .tb-label{font-size:12.5px;font-weight:600;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th button.sort{background:none;border:0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;padding:0}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{transition:background .2s var(--ease-liquid)}
+tbody tr:hover{background:#F2F8F7}
+tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--plum)}
+tbody tr{cursor:pointer}
+tbody tr.no-click{cursor:default}
+.row-title{font-weight:600;color:var(--navy)}
+.row-sub{font-size:12.5px;color:var(--muted)}
+.mono{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:12.5px;color:var(--plum-deep)}
+.table-wrap{overflow-x:auto;scrollbar-width:thin;scrollbar-color:rgba(2,141,130,.45) transparent}
+.table-wrap table{min-width:620px}
+.table-wrap select{width:100%;min-width:150px}
+thead{background:#F7FAF9}
+.empty{padding:28px 20px;text-align:center;color:var(--muted)}
+.empty b{color:var(--navy);font-family:"Fraunces";display:block;font-size:16px;margin-bottom:6px}
+
+/* ---------- Badges ---------- */
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;letter-spacing:.03em;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-plum{background:var(--plum-soft);color:var(--plum-deep)}
+.b-navy{background:var(--slate-soft);color:var(--navy)}
+.b-ok{background:var(--ok-bg);color:var(--ok)}
+.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-bad{background:var(--bad-bg);color:var(--bad)}
+.b-info{background:var(--info-bg);color:var(--info)}
+.b-muted{background:#f0eef3;color:var(--muted)}
+.b-peach{background:#FEF3C7;color:#7A5C00}
+.tag{display:inline-block;font-size:12px;background:var(--slate-soft);color:var(--navy);border-radius:6px;padding:2px 9px;margin:0 4px 4px 0;font-weight:500}
+
+/* ---------- Charts ---------- */
+.chart-svg{width:100%;height:auto;display:block}
+.svg-label{font-size:12.5px;fill:var(--navy);font-weight:500}
+.svg-value{font-size:12.5px;fill:var(--muted);font-weight:700}
+.svg-total{font-family:"Fraunces";font-size:30px;font-weight:700;fill:var(--navy);text-anchor:middle}
+.svg-sub{font-size:11px;fill:var(--muted);text-anchor:middle;text-transform:uppercase;letter-spacing:.12em}
+.chart-empty{border:1px dashed var(--line);border-radius:var(--radius-s);padding:26px;text-align:center;color:var(--muted);font-size:13.5px}
+.chart-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--faint);margin-top:2px}
+.donut-wrap{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.donut-wrap .donut{width:180px;flex:none}
+.legend{list-style:none;margin:0;padding:0;font-size:13.5px;flex:1;min-width:180px}
+.legend li{display:flex;align-items:center;gap:9px;padding:5px 0;border-bottom:1px solid #f2eef4}
+.legend li:last-child{border-bottom:0}
+.legend-dot{width:11px;height:11px;border-radius:3.5px;flex:none}
+.legend-val{margin-left:auto;color:var(--muted);font-weight:600}
+
+/* ---------- Lists / timeline ---------- */
+.mini-list{list-style:none;margin:0;padding:0}
+.mini-list li{display:flex;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line);align-items:flex-start}
+.mini-list li:last-child{border-bottom:0}
+.mini-list .grow{flex:1;min-width:0}
+.due-overdue{color:var(--bad);font-weight:700;font-size:12.5px}
+.due-soon{color:var(--warn);font-weight:700;font-size:12.5px}
+.due-ok{color:var(--muted);font-size:12.5px}
+.timeline{list-style:none;margin:0;padding:0 0 0 8px;border-left:2px solid var(--line)}
+.timeline li{position:relative;padding:0 0 16px 18px}
+.timeline li::before{content:"";position:absolute;left:-14px;top:5px;width:10px;height:10px;border-radius:50%;background:#fff;border:3px solid var(--plum)}
+.timeline .t-when{font-size:12px;color:var(--faint)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin:12px 0}
+@media (max-width:700px){.detail-grid{grid-template-columns:1fr}}
+.detail-grid dt{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700;margin-top:10px}
+.detail-grid dd{margin:2px 0 0;color:var(--ink)}
+.progress{height:9px;background:var(--slate-soft);border-radius:99px;overflow:hidden}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--plum),#3AA79C);border-radius:99px;position:relative;transition:width .4s var(--ease-liquid)}
+/* Slow liquid sheen travelling along progress fills (decorative). */
+.progress>i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);background-size:200% 100%;animation:progress-sheen 2.8s linear infinite}
+@keyframes progress-sheen{from{background-position:120% 0}to{background-position:-120% 0}}
+.check-list{list-style:none;margin:0;padding:0}
+.check-list li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #f2eef4}
+.check-list li:last-child{border-bottom:0}
+.check-list .done-label{color:var(--muted);text-decoration:line-through}
+.check-list input[type="checkbox"]{width:18px;height:18px;accent-color:var(--plum);margin-top:2px;flex:none}
+
+/* ---------- Drawer / modal / toast ---------- */
+.scrim{position:fixed;inset:0;background:rgba(0,79,79,.45);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100dvh;width:min(520px,94vw);background:#fff;z-index:70;box-shadow:var(--shadow-lg);transform:translateX(102%);transition:transform .25s ease;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer-head{padding:20px 22px 14px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.drawer-head h3{font-size:19px}
+.drawer-body{padding:18px 22px 26px;overflow:auto;flex:1}
+.drawer-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;background:#fdfbfd}
+.modal-wrap{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px}
+/* Opaque panel ABOVE the translucent scrim (sibling z-60): position+raising
+   puts the surface over the dim alone — backdrop blur/opacity never blends
+   into the dialog. Flex column: pinned head + actions, one scroll body. */
+.modal{position:relative;z-index:61;background:#fff;border-radius:var(--radius-modal);box-shadow:var(--shadow-lg);width:min(640px,100%);max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;animation:pop .18s ease}
+.modal-head{flex:none;padding:24px 28px 0}
+.modal-form{display:flex;flex-direction:column;min-height:0;flex:1}
+.modal-body{overflow-y:auto;flex:1;min-height:0;padding:14px 28px 4px}
+.modal-wrap{align-items:center}
+@media (max-width:700px){
+  .modal-wrap{align-items:flex-end;padding:0}
+  .modal{width:100%;max-height:96dvh;border-radius:12px 12px 0 0}
+  .modal-head{padding:20px 20px 0}
+  .modal-body{padding:12px 20px 4px}
+}
+.modal h3{font-size:20px;margin-bottom:4px}
+.modal .m-sub{color:var(--muted);font-size:13.5px;margin:0 0 18px}
+.modal-actions{flex:none;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;background:#fff;border-top:1px solid var(--line);padding:14px 28px calc(18px + env(safe-area-inset-bottom,0px))}
+@media (max-width:700px){.modal-actions{padding-left:20px;padding-right:20px}}
+@keyframes pop{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
+/* ---------- Ask Anna (persistent, unobtrusive) ----------
+   Modal layering: scrim 77 sits above app content and the sidebar drawer
+   (75) but below the panel (78); the toggle (74) is dimmed beneath it while
+   the panel is open. Revealed only while .anna-panel.open exists. */
+.anna-scrim{position:fixed;inset:0;z-index:77;background:rgba(0,43,43,.48);opacity:0;pointer-events:none;transition:opacity .24s var(--ease-liquid);touch-action:none}
+/* Scrim reveal is scoped to the ≤700px media query below (mobile modal
+   only). On desktop the panel is a non-modal anchored popup: no scrim,
+   no inert background, no scroll lock. */
+/* Z-index hierarchy: toasts 100 > modal 80 > anna panel 78 > anna scrim 77
+   > sidebar drawer 75 > anna toggle 74 > entity drawer 70 > topbar 30.
+   Toggle sits BELOW the drawer and is hidden outright while it is open. */
+/* Icon-only trigger (no label, no status dot) at every width. */
+.anna-toggle{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:74;width:48px;height:48px;display:grid;place-items:center;background:var(--navy);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:999px;box-shadow:0 10px 28px -10px rgba(0,79,79,.55);transition:background .24s var(--ease-liquid),transform .24s var(--ease-liquid),opacity .24s var(--ease-liquid)}
+body:has(.sidebar.open) .anna-toggle{opacity:0;pointer-events:none;transform:translateY(8px)}
+.anna-toggle:hover{background:var(--plum-deep);transform:translateY(-1px)}
+.anna-toggle:active{transform:translateY(1px) scale(.98)}
+.anna-toggle[aria-expanded="true"]{background:var(--plum)}
+.anna-dot{width:7px;height:7px;border-radius:50%;background:var(--peach);opacity:.9;flex:none}
+.anna-panel{position:fixed;right:18px;bottom:72px;z-index:78;width:min(384px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 104px));background:#fff;border:1px solid var(--line);border-radius:var(--radius-modal);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;overflow:hidden;
+  /* Closed state: fade/slide out over 240ms, then visibility flips off at
+     the end (delayed) so the close animation completes before the panel
+     leaves hit-testing/tab order. Opening (below) runs 300ms. */
+  opacity:0;transform:translateY(10px);pointer-events:none;visibility:hidden;
+  transition:opacity .24s var(--ease-liquid),transform .24s var(--ease-liquid),visibility 0s .24s}
+.anna-panel.open{opacity:1;transform:none;pointer-events:auto;visibility:visible;
+  transition:opacity .3s var(--ease-liquid),transform .3s var(--ease-liquid),visibility 0s 0s}
+@keyframes anna-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.anna-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:15px 16px 10px;border-bottom:1px solid var(--line)}
+.anna-title{font-family:var(--font-display);font-size:19px;font-weight:560;color:var(--navy)}
+.anna-sub{font-size:11.5px;color:var(--muted);margin-top:1px}
+.anna-consent{margin:0;padding:9px 16px;font-size:11.5px;line-height:1.5;color:var(--muted);border-bottom:1px solid var(--line);background:#FAFCFB}
+.anna-messages{flex:1;min-height:120px;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+.anna-bubble{max-width:86%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
+.anna-bubble.anna{align-self:flex-start;background:#F2F8F7;border:1px solid var(--line);border-bottom-left-radius:4px}
+.anna-bubble.user{align-self:flex-end;background:var(--plum);color:#fff;border-bottom-right-radius:4px}
+.anna-bubble.thinking{color:var(--muted)}
+.anna-confirm-row{display:flex;gap:8px;margin-top:9px}
+.anna-status{min-height:18px;padding:0 16px;font-size:12px;color:var(--muted)}
+.anna-composer{display:flex;gap:8px;padding:10px 16px 14px}
+.anna-composer input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px}
+.anna-composer input:focus{border-color:var(--plum);box-shadow:0 0 0 3px var(--plum-soft);outline:none}
+@media (max-width:700px){
+  /* Icon-only toggle on mobile: minimal footprint so it never obscures
+     pagination or table content while scrolling (accessible name kept). */
+  .anna-toggle{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  /* Proper bottom sheet: anchored above the safe area, capped height, and
+     never reaching the header/nav controls at the top of the viewport. */
+  /* Mobile: Anna is a true full-screen sheet (background blocked by the
+     scrim + inert app root + scroll lock; close via ✕ / Escape). */
+  .anna-panel{left:0;right:0;top:0;bottom:0;width:auto;height:100dvh;max-height:none;border-radius:0;border:none}
+  body:has(.anna-panel.open) .anna-scrim{opacity:1;pointer-events:auto;transition-duration:.3s}
+}
+
+/* Toasts: bottom-centre of the main content area (sidebar-aware on desktop),
+   clear of browser chrome (safe-area) and the Ask Anna trigger. */
+.toast-stack{position:fixed;left:calc(272px + (100vw - 272px) / 2);transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:100;display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
+.toast{background:var(--navy);color:#fff;border-radius:10px;padding:12px 18px;font-size:13.5px;line-height:1.45;box-shadow:var(--shadow-lg);display:flex;gap:10px;align-items:center;max-width:min(520px,calc(100vw - 32px));pointer-events:auto;text-align:center}
+@media (max-width:900px){.toast-stack{left:50%}}
+@media (max-width:700px){.toast-stack{bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
+.toast.err{background:var(--bad)}
+.lock-note{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);border:1px solid #f0dcb0;border-radius:var(--radius-s);padding:12px 14px;font-size:13.5px;color:#6d4f08;margin-bottom:14px}
+.note-box{background:#fdf7fb;border:1px solid var(--line);border-radius:var(--radius-s);padding:12px 14px;font-size:13.5px;color:var(--muted)}
+.kv-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.role-matrix td:first-child{font-weight:600;color:var(--navy)}
+.yes{color:var(--ok);font-weight:700}.no{color:var(--faint)}
+.section-gap{margin-bottom:16px}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.hidden{display:none!important}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.menu-btn{display:none;background:#fff;border:1px solid var(--line);border-radius:9px;width:40px;height:40px;font-size:18px;color:var(--navy)}
+
+/* Shared select treatment — declared AFTER all component rules so neither
+   shorthand backgrounds nor paddings override it: custom chevron at a
+   consistent 12px right inset, 36px trailing padding, no native arrow. */
+select,.field select,.toolbar select,select.gs-input{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-color:#fff;padding-right:36px}
+
+/* ---------- Responsive ---------- */
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  /* Drawer width is viewport-relative: at 250px wide it is 215px, so the
+     brand lockup can never be cropped by the viewport edge. */
+  /* Direction-aware motion: the .open state's transition (300ms) governs
+     opening; the base state's (240ms) governs closing. Transform+opacity
+     only — no bounce/overshoot. */
+  .sidebar{position:fixed;inset:0 auto 0 0;width:min(272px,86vw);z-index:75;transform:translateX(-104%);opacity:.55;transition:transform .24s var(--ease-liquid),opacity .24s var(--ease-liquid)}
+  .sidebar.open{transform:none;opacity:1;box-shadow:24px 0 60px -24px rgba(0,40,40,.5);transition:transform .3s var(--ease-liquid),opacity .3s var(--ease-liquid)}
+  /* Full-viewport backdrop behind the drawer (z 74: above page content and
+     the Ask Anna toggle, below the drawer at 75 and the Anna panel at 78).
+     Visible/interactive only while the drawer is open; clicking it closes
+     the drawer (wired in app.js). The drawer itself stays fully interactive
+     and scrolls independently above this layer. */
+  .sidebar-scrim{touch-action:none}
+  body:has(.sidebar.open) .sidebar-scrim{opacity:1;pointer-events:auto;transition-duration:.3s}
+  .brand{padding:20px 20px 16px}
+  .nav a{min-height:44px}
+  .side-foot{padding:14px 20px 16px}
+  .menu-btn{display:block}
+  /* 16px gutters + bottom clearance so the Ask Anna pill never covers
+     end-of-page controls at drawer breakpoints. */
+  .content{padding:18px 16px 84px}
+  .topbar{padding:10px 16px;flex-wrap:wrap}
+  .demo-banner{margin:14px 16px 0}
+  .searchbox{order:3;width:100%;margin-left:0}
+  .user-meta{display:none}
+  .form-grid{grid-template-columns:1fr}
+}
+/* Thin branded scrollbars for the nav scroll region and drawers. */
+.drawer-body{scrollbar-width:thin;scrollbar-color:rgba(2,141,130,.5) transparent}
+.drawer-body::-webkit-scrollbar{width:8px}
+.drawer-body::-webkit-scrollbar-thumb{background:rgba(2,141,130,.4);border-radius:99px}
+.drawer-body::-webkit-scrollbar-track{background:transparent}
+.inline-icon{display:inline-flex;vertical-align:-2px;margin-right:2px}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto}
+  .btn-ripple{display:none}
+  .btn:hover,.kpi:hover,.card.lift:hover,.nav a:hover{transform:none}
+}
+@media print{
+  .sidebar,.topbar .searchbox,.demo-banner,.toolbar,.btn,.drawer,.scrim{display:none!important}
+  .app{grid-template-columns:1fr}
+  body{background:#fff}
+}

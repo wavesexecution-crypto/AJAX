@@ -1,0 +1,13 @@
+{
+  "name": "ample-capital-dashboard",
+  "version": "0.1.0",
+  "description": "Ample Capital — internal business operating dashboard (local demo build, fictional data). Zero npm dependencies.",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/logic.test.js test/server.test.js test/fileparse.test.js test/importLogic.test.js test/api.test.js test/assistant.test.js test/anna-ui.test.js"
+  }
+}
