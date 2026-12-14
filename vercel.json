@@ -1,5 +1,8 @@
 {
   "version": 2,
+  "builds": [
+    { "src": "ample-capital-dashboard/public/**", "use": "@vercel/static" }
+  ],
   "routes": [
     { "src": "/css/(.*)", "dest": "/ample-capital-dashboard/public/css/$1" },
     { "src": "/js/(.*)", "dest": "/ample-capital-dashboard/public/js/$1" },

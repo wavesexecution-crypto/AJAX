@@ -1,0 +1,13 @@
+# Vercel static SPA deployment — exclude server-side code
+# (this app's Node server + file store cannot run on serverless Vercel)
+src/
+server.js
+server/
+data/
+test/
+scripts/
+examples/
+docs/
+.env*
+*.log
+node_modules/
