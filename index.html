@@ -31,13 +31,15 @@
         width: min(29vw, 60dvh, 460px);
         aspect-ratio: 1;
       }
-      .rotation {
+      .lighter-link {
         position: absolute;
         width: 51%;
         left: 24.5%;
         top: 1%;
         height: auto;
       }
+      .rotation {display:block;width:100%;pointer-events:none}
+      .lighter-link:focus-visible {outline:2px solid white;outline-offset:4px}
       .lighter-display { isolation: isolate; }
       .chrome-base { z-index: 1; mix-blend-mode: screen; }
       .chrome-base {
@@ -62,7 +64,7 @@
         /* Stack rotations over a single persistent platform. */
         .lighter-display {grid-area:1 / 1;width:min(96vw,54dvh);isolation:auto}
         .lighter-display:not(:first-child) .chrome-base,
-        .lighter-display:not(.selected) .rotation {display:none}
+        .lighter-display:not(.selected) .lighter-link {display:none}
         .switch-lighter {
           display:grid;
           place-items:center;
@@ -92,19 +94,25 @@
         <div class="chrome-base" aria-hidden="true">
           <video src="/assets/chrome-drip-slow.mp4" preload="auto" data-phase="0" data-speed="1" muted playsinline loop></video>
         </div>
-        <video class="rotation" src="/assets/DRLA1-continuous.mp4" poster="/assets/DRLA1.webp" aria-label="Beast" muted playsinline loop preload="auto"></video>
+        <a class="lighter-link" href="#collection/beast" aria-label="View Beast">
+          <video class="rotation" src="/assets/DRLA1-continuous.mp4" poster="/assets/DRLA1.webp" aria-label="Beast" muted playsinline loop preload="auto"></video>
+        </a>
       </div>
       <div class="lighter-display">
         <div class="chrome-base" aria-hidden="true">
           <video src="/assets/chrome-drip-slow.mp4" preload="auto" data-phase="0.37" data-speed="0.89" muted playsinline loop></video>
         </div>
-        <video class="rotation" src="/assets/DRLS2-continuous.mp4" poster="/assets/DRLS2.webp" aria-label="Pickle Rick" muted playsinline loop preload="auto"></video>
+        <a class="lighter-link" href="#collection/pickle-rick" aria-label="View Pickle Rick">
+          <video class="rotation" src="/assets/DRLS2-continuous.mp4" poster="/assets/DRLS2.webp" aria-label="Pickle Rick" muted playsinline loop preload="auto"></video>
+        </a>
       </div>
       <div class="lighter-display">
         <div class="chrome-base" aria-hidden="true">
           <video src="/assets/chrome-drip-slow.mp4" preload="auto" data-phase="0.71" data-speed="1.08" muted playsinline loop></video>
         </div>
-        <video class="rotation" src="/assets/DRLA3-continuous.mp4" poster="/assets/DRLA3.webp" aria-label="Hmmm" muted playsinline loop preload="auto"></video>
+        <a class="lighter-link" href="#collection/hmmm" aria-label="View Hmmm">
+          <video class="rotation" src="/assets/DRLA3-continuous.mp4" poster="/assets/DRLA3.webp" aria-label="Hmmm" muted playsinline loop preload="auto"></video>
+        </a>
       </div>
       <button class="switch-lighter previous" aria-label="Previous lighter">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
