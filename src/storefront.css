@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+.store-header {
+  z-index: 5;
+  position: absolute;
+  inset: 0 0 auto;
+  padding: clamp(20px, 3vw, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.brand {width:clamp(118px,12vw,220px)}
+.store-header nav {display:flex;gap:12px}
+.liquid {
+  width:142px;
+  height:46px;
+  display:grid;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border-radius:100px;
+  padding:2px;
+  color:#ededed;
+  background:linear-gradient(125deg,#555,#fff 22%,#888 34%,#222 47%,white 72%,#555 88%,#fff);
+  transition:transform .3s ease;
+}
+.liquid:last-child {width:46px}
+.liquid:active {transform:translateY(1px) scale(.98)}
+.liquid:focus-visible {outline:2px solid white;outline-offset:4px}
+.metal-rim,.metal-rim canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.metal-face {
+  position:relative;
+  border-radius:inherit;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  background:linear-gradient(#202020,#000);
+  font:500 14px Arial,sans-serif;
+}
+.ripple {
+  position:absolute;
+  pointer-events:none;
+  left:-10px;
+  top:-10px;
+  width:20px;
+  height:20px;
+  opacity:0;
+  background:radial-gradient(#fffa,transparent 70%);
+}
+@media(max-width:600px){
+  .store-header {padding:16px 12px;gap:6px}
+  .store-header nav {gap:6px}
+  .brand {width:56px}
+  .liquid:first-child {width:clamp(98px,28vw,130px)}
+  .liquid:nth-child(2) {width:46px}
+  .liquid:nth-child(2) span span {display:none}
+}
+@media(max-width:350px){
+  .store-header {padding-inline:7px}
+  .store-header nav {gap:4px}
+}
+@media(prefers-reduced-motion:reduce){.liquid {transition:none}}
+@property --silver-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes silver-flow {
+  to { --silver-angle: 360deg }
+}
+
+/* Keep the reflections moving even when WebGL is unavailable. */
+@media (prefers-reduced-motion: no-preference) {
+  .liquid::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: conic-gradient(from var(--silver-angle),
+      #555, #fff 7%, #aaa 11%, #252525 21%, #fff 33%, #666 39%,
+      #eee 48%, #333 57%, #fff 68%, #888 75%, #222 86%, #fff 94%, #555);
+    animation: silver-flow 4.8s linear infinite;
+  }
+  .liquid:nth-child(2)::before {animation-delay:-1.6s}
+  .liquid:last-child::before {animation-delay:-3.2s}
+  .metal-rim {opacity:.42}
+}
+
+
+

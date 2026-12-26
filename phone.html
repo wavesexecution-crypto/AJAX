@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Darling · Phone preview</title>
+<style>
+body {margin:0;background:#181818;display:grid;place-items:center;height:100dvh;overflow:hidden}
+iframe {position:absolute;border:0;background:black;width:390px;height:844px;transform:scale(var(--fit,1))}
+</style>
+</head>
+<body>
+<iframe title="Darling mobile" allow="autoplay"></iframe>
+<script type="module">
+const phone = document.querySelector("iframe");
+function fit() {
+  phone.style.setProperty("--fit", Math.min(1, innerWidth / 390, innerHeight / 844));
+}
+fit();
+window.addEventListener("resize",fit);
+// Keep fragment navigation inside the preview document.
+phone.addEventListener("load", () => {
+  phone.contentDocument.addEventListener("click", event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || event.defaultPrevented) return;
+    event.preventDefault();
+    phone.contentWindow.location.hash = link.hash;
+  });
+});
+phone.srcdoc = await (await fetch("/")).text();
+</script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+html:has(.catalog[open]) {overflow:hidden}
+.catalog {position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;background:#faf9f5;color:#1b1917;overscroll-behavior:contain;font:14px Arial,sans-serif;user-select:text}
+.catalog button,.catalog a {cursor:pointer}
+.heading,.thumbs {display:flex;align-items:center;gap:2rem}
+.shop-bar {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 4vw 0;
+  padding: 10px 12px 10px clamp(18px,2.4vw,42px);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 88%);
+  color: white;
+  backdrop-filter: blur(22px);
+  box-shadow: inset 0 1px 1px #fffd, 0 0 0 1px #ffffff20, 0 6px 24px #ffffff20;
+}
+.shop-logo {
+  margin-right: auto;
+  mix-blend-mode: screen;
+}
+.shop-logo img {
+  display:block;
+  height:clamp(44px,3.7vw,60px);
+  width:auto;
+}
+.shop-bar svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+.shop-bar a[href^="#collection/"], .shop-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 14px;
+  gap: 9px;
+  border-radius: 100px;
+  transition: background .22s, color .22s;
+}
+.shop-bar b {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: #ffffff20;
+  font: 500 12px Arial;
+}
+.shop-bar a[aria-current], .shop-bar a[href^="#collection/"]:hover {background:#ffffff20}
+.shop-bar button {width:44px;padding:0;background:white;color:#151515;margin-left:10px}
+.shop-bar button:hover {background:#ddd}
+.shop-bar :focus-visible {outline:2px solid white;outline-offset:2px}
+.shop-bar .shop-logo:focus-visible {border-radius:6px}
+@media (max-width: 680px) {
+  .shop-bar {padding:6px 7px 6px 16px;gap:0}
+  .shop-bar span {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  .shop-bar a[href^="#collection/"] {padding:0 6px;gap:4px}
+  .shop-bar button {margin-left:4px;width:38px;height:38px}
+  .shop-logo img {height:36px}
+  .shop-bar b {font-size:11px;min-width:18px;height:18px}
+}
+.listing {padding:clamp(24px,2vw,44px) 4vw 4vw}
+.heading {justify-content:space-between;margin-bottom:3vw}
+.catalog h1 {font:italic clamp(56px,7vw,120px)/1 'Times New Roman';letter-spacing:-.065em}
+.collection-title {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.8vw, 34px);
+}
+.collection-title span {
+  font: 500 clamp(12px, 1vw, 16px)/1.2 "Segoe UI", sans-serif;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.collection-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: clamp(260px, 26vw, 440px);
+  padding: 0 20px;
+  color: #171717;
+  border-radius: 999px;
+  background: #ffffffeb;
+  box-shadow: inset 0 1px 2px #ffffffb3, 0 2px 8px #0001;
+  cursor: text;
+}
+.collection-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 15px 0;
+  background: transparent;
+  outline: none;
+  font-size: 16px;
+}
+.collection-search:focus-within {outline:2px solid white;outline-offset:4px}
+.collection-search svg {flex-shrink:0}
+.collection-motion ~ .listing .heading {
+  color:white;
+  padding: clamp(20px, 2.1vw, 42px) clamp(24px, 3vw, 62px);
+  border-radius: clamp(20px, 2.4vw, 42px);
+  background: linear-gradient(150deg, #ffffff30, transparent 32%), rgb(0 0 0 / 60%);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 1px #fffb, inset 0 0 0 1px #ffffff45, 0 10px 24px #0002;
+}
+.collection-motion ~ .listing .collection-title span {
+  padding: 7px 13px;
+  border-radius: 100px;
+  background: #ffffff17;
+  box-shadow: inset 0 0 0 1px #ffffff42;
+}
+@media (max-width: 840px) {
+  .collection-search {width:100%;padding:0 14px}
+  .collection-search input {padding:11px 0}
+  .collection-title h1 {font-size:clamp(38px,12vw,62px)}
+  .collection-motion ~ .listing .heading {padding:18px;gap:18px}
+  .collection-motion ~ .listing .collection-title span {padding:5px 9px;font-size:11px}
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: clamp(14px,1.6vw,32px);
+}
+
+/* Keep the hover target stationary while the glass lifts. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card-slot > .stock-card {
+    transition: transform 420ms cubic-bezier(.22, 1, .36, 1),
+                box-shadow 420ms ease;
+  }
+  .card-slot:hover > .stock-card {
+    transform: translateY(-10px);
+    box-shadow: 0 22px 38px #0004, var(--glass-rim);
+  }
+}
+.stock-card {
+  position: relative;
+  container-type: inline-size;
+  border-radius: clamp(20px, 2.4vw, 42px);
+  overflow: hidden;
+  color: white;
+  background:
+    linear-gradient(to bottom, transparent 63%, rgb(0 0 0 / 58%) 78%, rgb(0 0 0 / 56%)),
+    linear-gradient(145deg, #ffffff28, transparent 40%);
+  backdrop-filter: blur(9px);
+  --glass-rim: inset 0 1px 1px #fffb, inset 0 0 0 1px #ffffff45, inset 0 -3px 10px #ffffff18;
+  box-shadow: 0 12px 30px #0003, var(--glass-rim);
+}
+.stock-card > a {
+  display: block;
+  padding: 7cqw;
+}
+.stock-image {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: white;
+  border-radius: 4cqw;
+  box-shadow: 0 1px 1px #fff6, 0 4px 15px #0002;
+}
+.stock-image img {
+  position: absolute;
+  width: 100%;
+  transition: transform .5s ease;
+}
+.stock-card h2 {
+  display:flex;
+  align-items:center;
+  min-height: max(36px,14cqw);
+  margin-top: max(12px, 4cqw);
+  max-width: calc(100% - max(34px,14cqw));
+  font: 600 clamp(13px,6.5cqw,26px)/1.12 "Segoe UI", Arial, sans-serif;
+  letter-spacing: -.035em;
+  text-shadow: 0 1px 5px #0003;
+}
+.stock-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6cqw;
+  margin-top: 2cqw;
+  font-size: clamp(11px,4cqw,14px);
+}
+.angle-track {display:flex;flex:1;gap:3px}
+.angle-track i {flex:1;height:clamp(3px,1.4cqw,6px);background:#ffffff4d;border-radius:5px}
+.angle-track .current {background:white}
+.stock-card .heart {
+  position:absolute;
+  right:4cqw;
+  top: calc(93cqw + max(12px, 4cqw));
+  width:max(36px,14cqw);
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:#ffffff1a;
+  box-shadow:inset 0 1px 1px #ffffff50;
+  transition:background .2s,transform .2s;
+}
+.stock-card .heart[aria-pressed=true] {background:white;color:#bf2346}
+.remove-item {display:block;margin:0 auto 12px;padding:6px 12px;text-decoration:underline}
+.stock-card:focus-within {outline:2px solid white;outline-offset:-3px}
+@media(hover:hover) {
+  .stock-card a:hover img {transform:scale(1.07)}
+  .stock-card .heart:hover {transform:scale(1.08)}
+}
+.angles {position:relative;aspect-ratio:1;overflow:hidden;background:#eee}
+.angles img {width:100%;position:absolute;inset:0;transition:opacity .4s,transform .65s;opacity:0}
+.angles .shown {opacity:1}
+.product {display:grid;grid-template-columns:minmax(0,1.2fr) 1fr;align-items:center;gap:7vw;max-width:1300px;margin:4vh auto;padding:0 5vw}
+.gallery {width:100%;max-width:68dvh;margin:auto}
+.angles {touch-action:pan-y;cursor:grab}
+.angles img {pointer-events:none}
+.thumbs {justify-content:center;margin-top:15px;gap:8px}
+.thumbs button {font-size:22px;width:min(12%,62px);padding:2px}
+.thumbs button[aria-pressed=true] {outline:1px solid}
+.play {display:block;margin:12px auto;padding:8px}
+.copy h1 {margin:32px 0 22px;font-size:clamp(56px,6vw,92px)}
+.copy p {font-size:17px;line-height:1.55;max-width:36ch}
+.copy button {width:100%;padding:18px}
+.buy {background:#181715;color:white;margin-top:32px}
+.buy:disabled {background:#726e67;cursor:default}
+@media(max-width:840px){
+
+
+ .cards {grid-template-columns:repeat(2,1fr);gap:26px 10px}
+ .heading {align-items:start;flex-direction:column;gap:12px;margin:0 0 24px}
+
+ .product {display:flex;flex-direction:column-reverse;gap:16px;margin:20px auto;align-items:stretch}
+ .copy {display:contents}
+ .product {display:flex;flex-direction:column}
+ .copy a {order:-3}
+ .copy h1 {order:-2;margin:0}
+ .copy p {font-size:15px}
+ .buy {margin:0}
+ .cue span {position:absolute;bottom:68px}
+}
+@media(prefers-reduced-motion:reduce){.catalog img {transition:none}}
+.collection-motion {
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  opacity:1;
+}
+.collection-motion ~ .listing {position:relative}
+.collection-motion ~ .listing p {background:#faf9f5}
+
+.collection-motion ~ .listing input::placeholder {color:#504f4b}
+
+
+
+/* Keep motion visible in browsers where the WebGL canvas is transparent. */
+.collection-motion {
+  isolation: isolate;
+  overflow: hidden;
+  background: #fff;
+}
+/* Color both the shader and its fallback without tinting the product photos. */
+.collection-motion::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ed0014;
+  mix-blend-mode: screen;
+}
+.collection-motion::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background:
+    radial-gradient(ellipse 36% 46% at 36% 42%, black, transparent 95%),
+    radial-gradient(ellipse 30% 50% at 75% 70%, black, transparent 95%),
+    #fff;
+  animation: flow 12s ease-in-out infinite alternate;
+}
+@keyframes flow {
+  from { transform: translate(-12%, 10%) rotate(-20deg) }
+  to { transform: translate(15%, -10%) rotate(26deg) }
+}
+.collection-motion ~ .product {position:relative;align-items:center}
+.collection-motion ~ .product :is(.gallery,.copy) {background:#faf9f5}
+.collection-motion ~ .product .copy {padding:clamp(18px,3vw,48px)}
+@media(max-width:840px){
+  .collection-motion ~ .product {
+    margin: 4vw;
+    padding: clamp(16px, 5vw, 30px);
+    align-items: stretch;
+    color: white;
+    border-radius: 28px;
+    background: linear-gradient(150deg, #ffffff26, transparent 32%, #0002), rgb(0 0 0 / 55%);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 12px 30px #0003, inset 0 1px 1px #fffb, inset 0 0 0 1px #ffffff45;
+  }
+  .collection-motion ~ .product :is(.gallery, .copy) {background: transparent}
+  .product .angles {border-radius: 15px; box-shadow: 0 5px 18px #0002}
+  .product .thumbs img {border-radius: 6px}
+  .product .thumbs button {border-radius: 8px}
+  .product .thumbs [aria-pressed=true] {outline: 2px solid white}
+  .product .play {
+    background: #ffffff17;
+    border-radius: 30px;
+    padding: 9px 16px;
+    margin: 14px auto 0;
+    box-shadow: inset 0 1px 1px #ffffff55;
+  }
+  .product .copy button {border-radius: 30px; padding: 14px}
+  .product .buy:enabled {background: white; color: #171717}
+  .product .copy button:last-child {box-shadow: inset 0 0 0 1px #ffffff66}
+}
+@media(prefers-reduced-motion:reduce){
+ .collection-motion::before {animation:none}
+ .collection-motion > div {display:none}
+}
+@media(max-width:840px){
+  .stock-card {border-radius:19px}
+
+  .stock-footer svg {width:16px;height:16px}
+  .heart svg {width:17px}
+
+}
+@media(prefers-reduced-motion:reduce){
+  .stock-image img,.stock-card .heart {transition:none}
+
+}
+
+
+
+
+
+.collection-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 44px;
+  padding: 0 19px 0 15px;
+  border-radius: 999px;
+  background: linear-gradient(165deg, #393939, #101010);
+  color: white;
+  font: 500 14px/1 "Segoe UI", sans-serif;
+  box-shadow: inset 0 1px 1px #ffffff70, 0 3px 9px #0002;
+}
+.collection-back:focus-visible {outline: 2px solid currentColor; outline-offset: 3px}
+@media (max-width:840px) {
+  .heading .collection-back {order:-1}
+  .copy .collection-back {
+    background: linear-gradient(150deg, #ffffff30, #ffffff0a);
+    box-shadow: inset 0 1px 1px #ffffff95, inset 0 0 0 1px #ffffff42;
+    backdrop-filter: blur(10px);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .collection-back svg {transition: transform .22s ease}
+  .collection-back:is(:hover,:focus-visible,:active) svg {transform: translateX(-3px)}
+}

@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+.showroom {
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  padding: 0 5vw;
+  color: #19140f;
+  font-family: Arial,sans-serif;
+  background-image: radial-gradient(ellipse at 67% 39%,#fff9,transparent 58%);
+  transition: background-color .75s;
+}
+.showroom button {cursor:pointer}
+.home-bar,.home-bar nav,.switcher,.choices,.choices button,.stepper,.feature-copy a {
+  display:flex;
+  align-items:center;
+}
+.home-bar,.switcher {justify-content:space-between;padding:clamp(12px,2.6vh,38px) 0}
+.home-bar {border-bottom:1px solid #18151245}
+.home-bar img {width:clamp(116px,11vw,228px);filter:drop-shadow(0 1px 1px #0006)}
+.home-bar nav {gap:clamp(16px,2vw,40px);font-size:16px}
+.home-bar nav .collection-word {
+  font: bold italic clamp(17px,1.65vw,30px)/1.15 Georgia, serif;
+  letter-spacing: -.025em;
+  padding: .33em .9em .4em;
+  border-radius: 999px;
+  color: #f4f4f6;
+  background: linear-gradient(#474749, #141415 55%, #28282a);
+  box-shadow: inset 0 1px 1px #fffa, 0 1px 2px #0003;
+}
+@media(max-width:360px) {
+  .home-bar nav .collection-word {padding-inline:.6em;font-size:16px}
+  .home-bar nav {gap:9px}
+}
+.home-bar nav a {transition:transform .25s}
+.home-bar nav a:hover {transform:translateY(-2px)}
+.home-bar svg path {stroke:url(#silver);stroke-width:2.2}
+.home-bar svg {filter:drop-shadow(0 0 .7px black) drop-shadow(0 1px .35px #111)}
+.feature-copy h1 span {
+  display:inline-block;
+  padding:0 .14em 0 .08em;
+  margin-left:-.08em;
+  background:linear-gradient(172deg,#262629 12%,#bdbdbf 20%,white 29%,#f7f7f7 38%,#838386 46%,#202023 50%,#6a6a70 54%,#fff 66%,#dededf 73%,#39393c 83%,white 91%);
+  background-clip:text;
+  color:transparent;
+  -webkit-text-stroke:.008em #121214;
+  filter:url(#polish) drop-shadow(0 .012em 0 #111) drop-shadow(0 .025em .02em #0004);
+}
+@media(forced-colors:active) {
+  .feature-copy h1 span,.home-bar nav a:first-child {color:CanvasText;filter:none}
+  .home-bar svg path {stroke:CanvasText}
+}
+.home-bar svg {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round}
+.feature {display:grid;grid-template-columns:45% 55%;align-items:center;min-height:0;touch-action:pan-y}
+.feature-copy {padding-left:2vw;position:relative;z-index:1}
+.feature-copy h1 {font:italic min(16vw,28dvh)/1 "Times New Roman",serif;letter-spacing:-.067em;margin-left:-.05em;animation:arrive .6s ease}
+.feature-copy p {font-size:clamp(16px,1.32vw,26px);line-height:1.45;max-width:32ch;margin:2.5vh 0 4vh}
+.feature-copy a {width:fit-content;background:#161512;color:white;padding:16px 26px;border-radius:99px;gap:26px;font-size:16px}
+.feature-copy a svg {transition:translate .3s}
+.feature-copy a:hover svg {translate:5px}
+.turntable {position:relative;height:100%;min-height:0;display:grid;place-items:center}
+.turntable video {
+  position:absolute;
+  height:105%;
+  max-width:95%;
+  object-fit:contain;
+  transform:rotate(14deg);
+  filter:drop-shadow(0 2.2vh 1.5vh #31180036);
+  animation:arrive .7s ease;
+}
+@keyframes arrive {from {opacity:0;translate:0 24px}}
+.orbit {
+  position:absolute;
+  width:min(94%,74dvh);
+  height:52%;
+  border:1px solid #21170a59;
+  border-radius:50%;
+  transform:rotate(-28deg);
+}
+.orbit::before,.orbit::after {
+  content:"";
+  position:absolute;
+  top:50%;
+  left:0;
+  width:10px;
+  aspect-ratio:1;
+  background:currentColor;
+  rotate:45deg;
+  translate:-50% -50%;
+}
+.orbit::after {left:100%}
+.rotation,.stepper button {
+  display:grid;
+  place-items:center;
+  width:clamp(44px,4vw,72px);
+  aspect-ratio:1;
+  border:1px solid #19140f80;
+  border-radius:50%;
+  transition:color .3s,background .3s;
+}
+.turntable .rotation {position:absolute;bottom:5%;right:0;width:44px}
+.rotation:hover,.stepper button:hover {background:#19140f;color:white}
+.switcher {border-top:1px solid #18151245}
+.choices {gap:1vw}
+.choices button {gap:10px;padding:6px 18px 6px 6px;border-radius:90px;border:1px solid transparent;transition:background .35s}
+.choices button[aria-pressed=true] {border-color:#20150888;background:#fff5}
+.choices button:hover {background:#fff7}
+.choices img {width:clamp(40px,3.7vw,74px);border-radius:50%}
+.stepper {gap:1.6vw;font:14px monospace}
+@media(max-width:760px) and (orientation:portrait) {
+  .home-bar nav {font-size:14px;gap:12px}
+  .home-bar img {width:104px}
+  .feature {grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto}
+  .turntable {grid-row:1}
+  .turntable video {height:111%}
+  .orbit {height:43%}
+  .feature-copy {padding:0 0 3dvh;text-align:center}
+  .feature-copy h1 {font-size:min(25vw,12dvh)}
+  .feature-copy p {font-size:15px;margin:1.4dvh auto 2.5dvh}
+  .feature-copy a {margin:auto;padding:12px 20px}
+  .choices button {padding:4px}
+  .choices span,.stepper span {display:none}
+  .stepper {gap:10px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .home-bar,.switcher {padding:5px 0}
+  .home-bar img {width:88px}
+  .feature-copy p {font-size:13px;margin:8px 0}
+  .feature-copy a {padding:8px 16px;font-size:13px}
+  .choices span {display:none}
+  .choices button {padding:2px}
+  .turntable .rotation {bottom:1%}
+}
+@media(prefers-reduced-motion:reduce){
+  .showroom,.feature-copy h1,.turntable video {transition:none;animation:none}
+}
+
+@media (forced-colors:none) {
+  .collection-word span {
+    background:linear-gradient(#bbb 5%,#fff 35%,#cdcdcf 58%,#fff 85%);
+    background-clip:text;
+    color:transparent;
+    padding-inline:.1em;
+  }
+}

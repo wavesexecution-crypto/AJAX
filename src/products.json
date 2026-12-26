@@ -1,0 +1,441 @@
+[
+  {
+    "name": "Beast",
+    "sold": false,
+    "photos": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "description": "A single blue eye, two little horns and a toothy grin in golden yellow.",
+    "tint": "#ffdf99"
+  },
+  {
+    "name": "Lovesick",
+    "sold": false,
+    "photos": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "description": "A glossy red heart on a black and white checkerboard.",
+    "tint": "#ffc6d7"
+  },
+  {
+    "name": "Menace",
+    "sold": false,
+    "photos": [
+      9,
+      10,
+      11
+    ],
+    "description": "A tiny black figure with a scowl and a silver key ring.",
+    "tint": "#d3d5ed"
+  },
+  {
+    "name": "Chomper",
+    "sold": false,
+    "photos": [
+      12,
+      13,
+      14,
+      15
+    ],
+    "description": "Bright green scales with a yellow belly and a row of spines.",
+    "tint": "#d2efb5"
+  },
+  {
+    "name": "Sacred",
+    "sold": false,
+    "photos": [
+      16,
+      17,
+      18,
+      19
+    ],
+    "description": "A raised crimson cross and scattered red studs on ivory.",
+    "tint": "#fbc0ad"
+  },
+  {
+    "name": "Tentacle",
+    "sold": false,
+    "photos": [
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "description": "Pale green tentacles curl around a sky-blue body.",
+    "tint": "#c5ecf5"
+  },
+  {
+    "name": "Sinner",
+    "sold": false,
+    "photos": [
+      25,
+      26,
+      27,
+      28
+    ],
+    "description": "A sculpted red heart against deep black.",
+    "tint": "#f9b6bb"
+  },
+  {
+    "name": "Creep",
+    "sold": false,
+    "photos": [
+      29,
+      30,
+      31,
+      32
+    ],
+    "description": "One red eye peers through a textured green surface.",
+    "tint": "#c7e9d6"
+  },
+  {
+    "name": "Moonfish",
+    "sold": false,
+    "photos": [
+      33,
+      34,
+      35,
+      36,
+      37
+    ],
+    "description": "A spotted blue sea creature wraps around a starry backdrop.",
+    "tint": "#c1dbff"
+  },
+  {
+    "name": "Happy Hour",
+    "sold": false,
+    "photos": [
+      38,
+      39,
+      40,
+      41,
+      42
+    ],
+    "description": "A miniature yellow bottle with a dark label.",
+    "tint": "#ffe99e"
+  },
+  {
+    "name": "Cokehead",
+    "sold": false,
+    "photos": [
+      43,
+      44,
+      45
+    ],
+    "description": "A silver can with red lettering.",
+    "tint": "#f6c2b8"
+  },
+  {
+    "name": "Spicy",
+    "sold": false,
+    "photos": [
+      46,
+      47,
+      48,
+      49
+    ],
+    "description": "Tiny red chillies scattered across white.",
+    "tint": "#dff1b8"
+  },
+  {
+    "name": "Freaky",
+    "sold": false,
+    "photos": [
+      50,
+      51,
+      52,
+      53
+    ],
+    "description": "A wide pink tongue and a row of teeth on black.",
+    "tint": "#fbc2de"
+  },
+  {
+    "name": "Outcast",
+    "sold": false,
+    "photos": [
+      54,
+      55,
+      56
+    ],
+    "description": "A dark sculpted face with a surprised expression.",
+    "tint": "#c8c6ec"
+  },
+  {
+    "name": "Peekaboo",
+    "sold": false,
+    "photos": [
+      57,
+      58,
+      59
+    ],
+    "description": "A single eye framed in pink, cream and lavender.",
+    "tint": "#f8e3bb"
+  },
+  {
+    "name": "Late Night",
+    "sold": false,
+    "photos": [
+      60,
+      61
+    ],
+    "description": "A crescent moon and stars against midnight blue.",
+    "tint": "#c2d5fb"
+  },
+  {
+    "name": "Eye Spy",
+    "sold": true,
+    "photos": [
+      62,
+      63,
+      64,
+      65
+    ],
+    "description": "A grey figure studded with little eyes.",
+    "tint": "#d4efd6"
+  },
+  {
+    "name": "Venom",
+    "sold": false,
+    "photos": [
+      66,
+      67,
+      68,
+      69
+    ],
+    "description": "A raised black spider on silver.",
+    "tint": "#e0cfef"
+  },
+  {
+    "name": "First Drag",
+    "sold": false,
+    "photos": [
+      70,
+      71,
+      72,
+      73
+    ],
+    "description": "A slim teal design with a narrow gold accent.",
+    "tint": "#c1e8de"
+  },
+  {
+    "name": "Hot Flame",
+    "sold": false,
+    "photos": [
+      74,
+      75,
+      76,
+      77
+    ],
+    "description": "Black flames against a yellow and orange base.",
+    "tint": "#ffd198"
+  },
+  {
+    "name": "Retro Phone",
+    "sold": false,
+    "photos": [
+      78,
+      79,
+      80,
+      81
+    ],
+    "description": "A tiny lavender phone with a raised keypad.",
+    "tint": "#e2d1ff"
+  },
+  {
+    "name": "Eyeball",
+    "sold": false,
+    "photos": [
+      82,
+      83,
+      84,
+      85
+    ],
+    "description": "One blue eye set in glossy black.",
+    "tint": "#cce1fa"
+  },
+  {
+    "name": "Watchout",
+    "sold": false,
+    "photos": [
+      86,
+      87,
+      88,
+      89
+    ],
+    "description": "A cluster of little eyes on black.",
+    "tint": "#ffdb98"
+  },
+  {
+    "name": "Eyedrop",
+    "sold": false,
+    "photos": [
+      90,
+      91,
+      92,
+      93
+    ],
+    "description": "Pale pink eyes scattered across an ivory surface.",
+    "tint": "#ffcad3"
+  },
+  {
+    "name": "Sweetheart",
+    "sold": false,
+    "photos": [
+      97,
+      98,
+      99,
+      100
+    ],
+    "description": "White hearts on a glossy red body.",
+    "tint": "#ffc7bd"
+  },
+  {
+    "name": "Sapera",
+    "sold": false,
+    "photos": [
+      101,
+      102,
+      103,
+      104
+    ],
+    "description": "A yellow and black snake coiled around deep purple.",
+    "tint": "#d7edb9"
+  },
+  {
+    "name": "Lily",
+    "sold": false,
+    "photos": [
+      105,
+      106,
+      107,
+      108
+    ],
+    "description": "A pink lily with green leaves on cream.",
+    "tint": "#ffcadb"
+  },
+  {
+    "name": "Monster",
+    "sold": false,
+    "photos": [
+      109,
+      110,
+      111,
+      112
+    ],
+    "description": "Black linework on a pale body.",
+    "tint": "#c8e7ec"
+  },
+  {
+    "name": "Ghost Orchid",
+    "sold": false,
+    "photos": [
+      113,
+      114,
+      115,
+      116
+    ],
+    "description": "A white orchid on a black background.",
+    "tint": "#e6d4ff"
+  },
+  {
+    "name": "Tweaker",
+    "sold": false,
+    "photos": [
+      117,
+      118,
+      119,
+      120
+    ],
+    "description": "A toothy purple face with wide eyes.",
+    "tint": "#d6c7f6"
+  },
+  {
+    "name": "Spidey",
+    "sold": false,
+    "photos": [
+      121,
+      122,
+      123,
+      124
+    ],
+    "description": "A red and black web pattern with a raised spider.",
+    "tint": "#fdb9af"
+  },
+  {
+    "name": "New Gameboy",
+    "sold": false,
+    "photos": [
+      125,
+      126,
+      127
+    ],
+    "description": "A pastel handheld console with miniature colored buttons.",
+    "tint": "#c4eddd"
+  },
+  {
+    "name": "Hmmm",
+    "sold": false,
+    "photos": [
+      128,
+      129,
+      130,
+      131
+    ],
+    "description": "A sculpted red figure with a hand held to its face.",
+    "tint": "#ffd8be"
+  },
+  {
+    "name": "Pickle Rick",
+    "sold": false,
+    "photos": [
+      132,
+      133,
+      134,
+      135
+    ],
+    "description": "A bright green pickle with a wide grin.",
+    "tint": "#d5f2b5"
+  },
+  {
+    "name": "Clouds",
+    "sold": false,
+    "photos": [
+      136,
+      137,
+      138,
+      139
+    ],
+    "description": "Raised cream clouds float across a deep blue sky.",
+    "tint": "#c9e2ff"
+  },
+  {
+    "name": "Red Venom",
+    "sold": false,
+    "photos": [
+      140,
+      141,
+      142,
+      143
+    ],
+    "description": "A black spider spreads across a bright red body.",
+    "tint": "#ffbdb4"
+  },
+  {
+    "name": "Hello Kitty",
+    "sold": false,
+    "photos": [
+      144,
+      145,
+      146
+    ],
+    "description": "A pink design with a white cat and tiny hearts.",
+    "tint": "#ffd0e8"
+  }
+]

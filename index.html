@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="128x128" href="/darling-d.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';" />
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta http-equiv="X-Frame-Options" content="DENY" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="preload" as="image" href="/assets/drip-start.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/DRLA1.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/DRLS2.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/DRLA3.webp" fetchpriority="high" />
+    <title>Darling</title>
+    <style>
+      html { background: #000; }
+      body { margin: 0; }
+      .still-life {
+        visibility:hidden;
+        display:flex;
+        justify-content:space-evenly;
+        align-items:center;
+        min-height:100dvh;
+        max-width:1600px;
+        margin:auto;
+      }
+      .lighter-display {
+        position: relative;
+        width: min(29vw, 60dvh, 460px);
+        aspect-ratio: 1;
+      }
+      .rotation {
+        position: absolute;
+        width: 51%;
+        left: 24.5%;
+        top: 1%;
+        height: auto;
+      }
+      .lighter-display { isolation: isolate; }
+      .chrome-base { z-index: 1; mix-blend-mode: screen; }
+      .chrome-base {
+        aspect-ratio: 9/8;
+        background: url("/assets/drip-start.webp") left center / 300% 100% no-repeat;
+        position: absolute;
+        width: 74%;
+        left: 13%;
+        top: 78%;
+        mask-image: linear-gradient(black 64%,transparent);
+      }
+      .chrome-base video {width:100%;opacity:0}
+      .chrome-base video.playing {opacity:1;transition:opacity 100ms linear}
+      .lighter-display:nth-child(2) .chrome-base {top:78%;background-position:center}
+      .lighter-display:nth-child(3) .chrome-base {top:78%;background-position:right center}
+      .switch-lighter {display:none}
+      @media (max-width: 600px) {
+        .still-life {position:relative;overflow:hidden;touch-action:pan-y}
+        .lighter-display {display:none;width:min(96vw,54dvh)}
+        .lighter-display.selected {display:block}
+        .switch-lighter {
+          display:grid;
+          place-items:center;
+          position:absolute;
+          top:50%;
+          transform:translateY(-50%);
+          width:46px;
+          height:46px;
+          border-radius:50%;
+          background:linear-gradient(#202020,#000) padding-box,
+                     linear-gradient(140deg,#fff,#555 50%,#eee) border-box;
+          border:1.5px solid transparent;
+          color:white;
+          cursor:pointer;
+        }
+        .switch-lighter:active {background:#333}
+        .previous {left:4vw}
+        .next {right:4vw}
+        .previous svg {transform:rotate(180deg)}
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <main class="still-life">
+      <div class="lighter-display selected">
+        <div class="chrome-base" aria-hidden="true">
+          <video src="/assets/chrome-drip-slow.mp4" preload="auto" data-phase="0" data-speed="1" muted playsinline loop></video>
+        </div>
+        <video class="rotation" src="/assets/DRLA1-continuous.mp4" poster="/assets/DRLA1.webp" aria-label="Beast" muted playsinline loop preload="auto"></video>
+      </div>
+      <div class="lighter-display">
+        <div class="chrome-base" aria-hidden="true">
+          <video src="/assets/chrome-drip-slow.mp4" preload="auto" data-phase="0.37" data-speed="0.89" muted playsinline loop></video>
+        </div>
+        <video class="rotation" src="/assets/DRLS2-continuous.mp4" poster="/assets/DRLS2.webp" aria-label="Pickle Rick" muted playsinline loop preload="auto"></video>
+      </div>
+      <div class="lighter-display">
+        <div class="chrome-base" aria-hidden="true">
+          <video src="/assets/chrome-drip-slow.mp4" preload="auto" data-phase="0.71" data-speed="1.08" muted playsinline loop></video>
+        </div>
+        <video class="rotation" src="/assets/DRLA3-continuous.mp4" poster="/assets/DRLA3.webp" aria-label="Hmmm" muted playsinline loop preload="auto"></video>
+      </div>
+      <button class="switch-lighter previous" aria-label="Previous lighter">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+      </button>
+      <button class="switch-lighter next" aria-label="Next lighter">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+      </button>
+    </main>
+    <script>
+      // Paint all three bases before loading the video players or storefront.
+      const stage = document.querySelector(".still-life");
+      const slides = Array.from(stage.querySelectorAll(".lighter-display"));
+      let active = 0;
+      function switchLighter(step) {
+        slides[active].classList.remove("selected");
+        active = (active + step + slides.length) % slides.length;
+        slides[active].classList.add("selected");
+        slides[active].querySelectorAll("video").forEach(resume);
+      }
+      stage.querySelector(".previous").onclick = () => switchLighter(-1);
+      stage.querySelector(".next").onclick = () => switchLighter(1);
+      const poster = new Image();
+      poster.src = "/assets/drip-start.webp";
+      const rotations = Array.from(stage.querySelectorAll(".rotation"));
+      const photos = [poster, ...rotations.map(video => {
+        const frame = new Image();
+        frame.src = video.poster;
+        return frame;
+      })];
+      const clips = Array.from(stage.querySelectorAll(".chrome-base video"));
+
+      async function showPosters() {
+        await Promise.allSettled(photos.map(photo => photo.decode()));
+        stage.style.visibility = "visible";
+        performance.mark("lighters-visible");
+      }
+
+      // Each base starts independently and keeps its poster until playback begins.
+      function resume(video) {
+        if (document.hidden || video.error || !video.paused) return;
+        video.play().catch(() => {
+          video.classList.remove("playing");
+        });
+      }
+
+      for (const clip of clips) {
+        const prepare = () => {
+          clip.playbackRate = Number(clip.dataset.speed);
+          clip.currentTime = clip.duration * Number(clip.dataset.phase);
+          resume(clip);
+        };
+        clip.addEventListener("playing", () => clip.classList.add("playing"));
+        if (clip.readyState >= 1) prepare();
+        else clip.addEventListener("loadedmetadata", prepare, {once:true});
+      }
+
+      function resumeAll() {
+        for (const video of [...clips, ...rotations]) resume(video);
+      }
+      document.addEventListener("visibilitychange", resumeAll);
+      window.addEventListener("pageshow", resumeAll);
+      document.addEventListener("pointerdown", resumeAll);
+      for (const video of [...clips, ...rotations]) {
+        video.addEventListener("pause", () => resume(video));
+      }
+
+      const buffered = rotations.map(video => new Promise(resolve => {
+        if (video.readyState >= 3 || video.error) resolve();
+        else {
+          video.oncanplay = resolve;
+          video.onerror = resolve;
+        }
+      }));
+      Promise.all(buffered).then(() => {
+        rotations.forEach(video => video.play().catch(() => {}));
+      });
+
+      showPosters();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+
