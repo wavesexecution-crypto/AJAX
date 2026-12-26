@@ -55,9 +55,14 @@
       .lighter-display:nth-child(3) .chrome-base {top:78%;background-position:right center}
       .switch-lighter {display:none}
       @media (max-width: 600px) {
-        .still-life {position:relative;overflow:hidden;touch-action:pan-y}
-        .lighter-display {display:none;width:min(96vw,54dvh)}
-        .lighter-display.selected {display:block}
+        .still-life {
+          position:relative;overflow:hidden;touch-action:pan-y;
+          display:grid;place-items:center;isolation:isolate;
+        }
+        /* Stack rotations over a single persistent platform. */
+        .lighter-display {grid-area:1 / 1;width:min(96vw,54dvh);isolation:auto}
+        .lighter-display:not(:first-child) .chrome-base,
+        .lighter-display:not(.selected) .rotation {display:none}
         .switch-lighter {
           display:grid;
           place-items:center;
@@ -117,7 +122,7 @@
         slides[active].classList.remove("selected");
         active = (active + step + slides.length) % slides.length;
         slides[active].classList.add("selected");
-        slides[active].querySelectorAll("video").forEach(resume);
+        resume(slides[active].querySelector(".rotation"));
       }
       stage.querySelector(".previous").onclick = () => switchLighter(-1);
       stage.querySelector(".next").onclick = () => switchLighter(1);
