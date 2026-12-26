@@ -5,6 +5,7 @@ import { LiquidMetalBorder } from "@/components/ui/liquid-metal-border"
 import Velaris from "@/components/ui/velaris"
 import { WordmarkFooter } from "@/components/ui/wordmark-footer"
 import { useContactPopup } from "@/lib/contact-popup"
+import { cn } from "@/lib/utils"
 
 const MONO_COLORS = ["#1a1a1a", "#4d4d4d", "#8f8f8f", "#c9c9c9"]
 const YEAR = new Date().getFullYear()
@@ -35,6 +36,24 @@ const NAV_ITEMS = [
   { id: "case-study", label: "Case Study" },
 ]
 
+/** Live metal border on our own pages; a plain teal outline over a case study. */
+function NavButton({ light, onClick, children }: { light: boolean; onClick: () => void; children: string }) {
+  if (light) {
+    return (
+      <button type="button" onClick={onClick} className="h-9 cursor-pointer whitespace-nowrap rounded-full border border-ampl-teal/40 bg-white px-4 text-[14px] font-medium text-ampl-deep transition-colors hover:bg-ampl-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ampl-deep">
+        {children}
+      </button>
+    )
+  }
+  return (
+    <LiquidMetalBorder className="rounded-full" thickness={2}>
+      <LiquidButton variant="default" size="sm" className={`${navButton} whitespace-nowrap`} onClick={onClick}>
+        {children}
+      </LiquidButton>
+    </LiquidMetalBorder>
+  )
+}
+
 interface SiteNavProps {
   /** Navigate to a home-page section (scrolls there, leaving any detail page). */
   onSection: (id: string) => void
@@ -43,9 +62,19 @@ interface SiteNavProps {
 /** Fixed navbar shared by the home page and the product detail pages. */
 export function SiteNav({ onSection }: SiteNavProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [light, setLight] = useState(false)
   const openContact = useContactPopup()
   const navRef = useRef<HTMLElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
+
+  // The case studies use the client's light palette, so the navbar turns light while over one.
+  useEffect(() => {
+    const surface = document.querySelector("[data-light-surface]")
+    if (!surface) return
+    const observer = new IntersectionObserver(([entry]) => setLight(entry.isIntersecting), { rootMargin: "0px 0px -95% 0px" })
+    observer.observe(surface)
+    return () => observer.disconnect()
+  }, [])
 
   // Close the phone menu on Escape or a tap outside the navbar.
   useEffect(() => {
@@ -72,33 +101,25 @@ export function SiteNav({ onSection }: SiteNavProps) {
   }
 
   return (
-    <nav ref={navRef} className="fixed top-0 left-0 right-0 z-50 flex h-16 items-center justify-between px-6 backdrop-blur-xl">
+    <nav ref={navRef} className={cn("fixed top-0 left-0 right-0 z-50 flex h-16 items-center justify-between px-6 backdrop-blur-xl", light && "border-b border-ampl-line bg-white/90")}>
       <a
         href="#hero"
-        className="flex items-center gap-2 font-serif text-[32px] font-light tracking-tight text-white"
+        className={cn("flex items-center gap-2 font-serif text-[32px] font-light tracking-tight", light ? "text-ampl-deep" : "text-white")}
         onClick={(e) => { e.preventDefault(); goTo("hero") }}
       >
         Seai.
       </a>
       <div className="hidden md:flex items-center gap-4">
         {NAV_ITEMS.map(({ id, label }) => (
-          <LiquidMetalBorder key={id} className="rounded-full" thickness={2}>
-            <LiquidButton variant="default" size="sm" className={`${navButton} whitespace-nowrap`} onClick={() => goTo(id)}>
-              {label}
-            </LiquidButton>
-          </LiquidMetalBorder>
+          <NavButton key={id} light={light} onClick={() => goTo(id)}>{label}</NavButton>
         ))}
       </div>
       <div className="flex items-center gap-2">
-        <LiquidMetalBorder className="rounded-full" thickness={2}>
-          <LiquidButton variant="default" size="sm" className={`${navButton} whitespace-nowrap`} onClick={() => { setMenuOpen(false); openContact() }}>
-            Call Us Right Now
-          </LiquidButton>
-        </LiquidMetalBorder>
+        <NavButton light={light} onClick={() => { setMenuOpen(false); openContact() }}>Call Us Right Now</NavButton>
         <button
           ref={toggleRef}
           type="button"
-          className="-mr-2 grid size-11 place-items-center rounded-full text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white/60 md:hidden"
+          className={cn("-mr-2 grid size-11 place-items-center rounded-full transition-colors focus-visible:outline-2 md:hidden", light ? "text-ampl-deep hover:bg-ampl-soft focus-visible:outline-ampl-deep" : "text-white hover:bg-white/10 focus-visible:outline-white/60")}
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
@@ -110,13 +131,13 @@ export function SiteNav({ onSection }: SiteNavProps) {
       <div
         id="mobile-menu"
         hidden={!menuOpen}
-        className="absolute inset-x-0 top-full border-y border-white/10 bg-[#050505] px-6 py-2 md:hidden"
+        className={cn("absolute inset-x-0 top-full border-y px-6 py-2 md:hidden", light ? "border-ampl-line bg-white" : "border-white/10 bg-[#050505]")}
       >
         {NAV_ITEMS.map(({ id, label }) => (
           <button
             key={id}
             type="button"
-            className="block w-full border-b border-white/10 py-4 text-left font-serif text-[22px] font-light text-white/80 transition-colors last:border-b-0 hover:text-white focus-visible:outline-2 focus-visible:outline-white/60"
+            className={cn("block w-full border-b py-4 text-left font-serif text-[22px] font-light transition-colors last:border-b-0 focus-visible:outline-2", light ? "border-ampl-line text-ampl-deep focus-visible:outline-ampl-deep" : "border-white/10 text-white/80 hover:text-white focus-visible:outline-white/60")}
             onClick={() => goTo(id)}
           >
             {label}

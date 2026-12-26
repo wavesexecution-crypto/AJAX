@@ -30,6 +30,17 @@
   --color-primary: #ffffff;
   --color-primary-foreground: #050505;
 
+  /* AMPL Capital's palette, for the case studies only. Values match the dashboards. */
+  --color-ampl-deep: #006969;
+  --color-ampl-teal: #028d82;
+  --color-ampl-gold: #f3cc00;
+  --color-ampl-soft: #e3f3f1;
+  --color-ampl-line: #dce8e4;
+  --color-ampl-paper: #f8faf9;
+  --color-ampl-ink: #2b3533;
+  --color-ampl-muted: #555555;
+  --shadow-ampl: 0 1px 2px rgb(0 79 79 / 0.06), 0 18px 48px -20px rgb(0 79 79 / 0.28);
+
   /* shadcn/ui CSS variables mapped to Tailwind theme */
   --background: 0 0% 100%;
   --foreground: 240 10% 3.9%;
@@ -85,3 +96,21 @@
     color: #fafafa;
   }
 }
+
+/* The dashboards' typeface, used inside the case studies. */
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("/src/assets/fonts/inter-400.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("/src/assets/fonts/inter-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("/src/assets/fonts/inter-600.woff2") format("woff2"); }
+
+/* AMPL's look: white, with the same soft teal light the dashboards have behind their panels. */
+.ampl-surface {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--color-ampl-ink);
+  color-scheme: light;
+  background:
+    radial-gradient(900px 700px at 4% 0%, rgb(2 141 130 / 0.16), transparent 70%),
+    radial-gradient(920px 700px at 100% 6%, rgb(0 105 105 / 0.12), transparent 71%),
+    radial-gradient(980px 740px at 68% 100%, rgb(2 141 130 / 0.11), transparent 72%),
+    #fff;
+}
+.ampl-surface ::selection { background: var(--color-ampl-teal); color: #fff; }

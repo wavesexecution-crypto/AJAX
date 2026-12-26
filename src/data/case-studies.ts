@@ -4,6 +4,27 @@ export interface Point {
   text: string
 }
 
+/** Facts from amplcapital.com, checked on 26 December 2026. */
+export const CLIENT = {
+  name: "AMPL Capital",
+  title: "Who AMPL Capital is",
+  text: "AMPL Capital is a financial services company working across India and the UK. It started in 2017 and was formerly called Credent Global Finance. Its work covers non-bank lending, asset management, wealth management and investment banking for individuals, companies and financial institutions.",
+}
+
+/** How the dashboards were branded. Colors come from AMPL's own website. */
+export const BRANDING = {
+  title: "You won’t find our logo in the product",
+  text: "We never put our logo on what we build for a client. The product is our branding. These dashboards carry AMPL’s name, logo and colors, so they feel like AMPL’s own internal software.",
+  palette: "We took the palette from AMPL’s own website and gave each color one job across both dashboards.",
+  /** `share` is the relative height of each band. */
+  colors: [
+    { name: "White", hex: "#FFFFFF", use: "Panels and tables", share: 5, dark: false },
+    { name: "Deep teal", hex: "#006969", use: "Headings and key figures", share: 3, dark: true },
+    { name: "Teal", hex: "#028D82", use: "Buttons, links and charts", share: 2, dark: true },
+    { name: "Gold", hex: "#F3CC00", use: "Small accents", share: 1, dark: false },
+  ],
+}
+
 export const COMPLIANCE = {
   title: "Compliance dashboard",
   problem:
@@ -22,7 +43,7 @@ export const COMPLIANCE = {
   ] satisfies Point[],
   status: "Ready for pilot",
   statusText:
-    "The task workflow is ready for a supervised walkthrough. Shared access and live document search still need verification, and reminder emails are not switched on yet.",
+    "Ready for supervised testing on one local machine. Shared access and live document search still need verification, and reminder emails are not switched on yet.",
 }
 
 export const REGISTER = {
@@ -94,8 +115,8 @@ export const REGISTER_PAGE = {
     text: "The upload runs twice. A preview shows the impact without saving it. Publication checks the file and the current register again before committing the update.",
     flow: [
       { title: "Raw workbook", text: "The weekly file, as it arrives." },
-      { title: "SEAI Filter", text: "Reads the saved group assignments." },
-      { title: "SEAI Compare", text: "Reads the previous register." },
+      { title: "Filter", text: "Reads the saved group assignments." },
+      { title: "Compare", text: "Reads the previous register." },
       { title: "Preview", text: "Shows the impact. Approval repeats the checks, then writes the new snapshot and history together." },
     ] satisfies Point[],
     steps: [
@@ -127,17 +148,18 @@ export const COMPLIANCE_PAGE = {
   calendar: {
     title: "What the workbook revealed",
     text: "The team imported the FY 2026-27 SEBI compliance calendar. More than half the entries need a date or an applicability decision before a countdown can help.",
+    note: "Counts reflect the imported calendar in a demonstration environment. It is a working calendar, and this review does not certify statutory deadlines or filing history.",
     points: [
       { title: "Where to start", text: "Quarterly filings account for 28 of the 33 undated records, so they come first." },
       { title: "How a date gets confirmed", text: "For each entry, the team confirms the event, whether it applies and the deadline with the compliance lead before entering a date." },
-      { title: "What the count covers", text: "The workbook is a working calendar. These counts do not certify statutory deadlines or filing history." },
+      { title: "Why the starting count matters", text: "On 26 December, 13 of the 29 fixed dates had passed. The calendar starts with every task open, so earlier filings are checked against their receipts before any date is treated as missed." },
     ] satisfies Point[],
   },
   employee: {
-    title: "How employees work a task",
-    text: "The employee dashboard separates available work, work someone has taken over and completed tasks. The earliest deadlines appear first in both active lists.",
+    title: "Employee dashboard",
+    text: "Employees use this view to decide what to work on next. The task list and the taken-over list show the earliest deadlines first. Completed keeps finished work separate.",
     lists: [
-      { title: "Available", text: "Filter by urgency or filing frequency. A “Needs date” filter isolates unresolved entries. “Take over” moves a task into the active list." },
+      { title: "Task list", text: "Filter by urgency or filing frequency. A “Needs date” filter isolates unresolved entries. “Take over” moves a task into the active list." },
       { title: "Taken over", text: "Change the date once a deadline is confirmed. “Release task” returns the item to the available list." },
       { title: "Completed", text: "“Done” moves a task here and removes it from the open counts. It records a status change only, so the filing receipt is checked first." },
     ] satisfies Point[],
@@ -145,8 +167,8 @@ export const COMPLIANCE_PAGE = {
     example: "Check the quarter and the LODR reference, confirm the deadline, then take over the task. Check the filing receipt before selecting “Done”.",
   },
   administrator: {
-    title: "How oversight works",
-    text: "The administrator sees the same calendar in a read-only table. Each row pairs the filing and its status with an expected date, a due date and the days overdue.",
+    title: "Administrator dashboard",
+    text: "The administrator uses a read-only table to decide where to follow up. When an employee takes over a filing, its status changes from Unassigned to In progress after sync. “Done” changes it to Completed.",
     stripTitle: "A filing due on 21 July",
     /** Day of July, with the urgency label the dashboard gives it. */
     days: [
@@ -159,8 +181,8 @@ export const COMPLIANCE_PAGE = {
     ],
     stripNote: "The internal target falls three calendar days before the due date. Passing the target alone does not make a filing overdue.",
     points: [
-      { title: "Urgency at a glance", text: "Each row is colored by calendar days: past due, due today, the next one or two days, or three and more days away." },
-      { title: "Two separate reviews", text: "Overdue work and undated work are looked at separately, because each needs a different decision." },
+      { title: "Urgency at a glance", text: "Each row is colored by calendar days: past due, due today, the next one or two days, or three and more days away. Employees can choose their own palette." },
+      { title: "What the table leaves out", text: "It omits owner names, so a manager can see that work is underway but not who handled it. Overdue and undated work are reviewed separately." },
     ] satisfies Point[],
   },
   system: {
@@ -168,18 +190,18 @@ export const COMPLIANCE_PAGE = {
     text: "Both pages use one calendar service. A browser keeps a local copy, so employees can see the calendar while a connection is unavailable.",
     flow: [
       { title: "Web interface", text: "The employee and administrator pages." },
-      { title: "Calendar service", text: "Reads and saves a year with its revision." },
-      { title: "Postgres database", text: "Holds the master templates and a separate task snapshot for each cycle." },
+      { title: "Calendar API", text: "Reads and saves a year with its revision." },
+      { title: "Neon Postgres", text: "Holds the master templates and a separate task snapshot for each cycle." },
     ] satisfies Point[],
     points: [
-      { title: "When a save is pending", text: "The page checks for updates about once a minute. “Sync pending” means another browser may still show older data." },
+      { title: "When a save is pending", text: "The page checks for updates about once a minute. “Sync pending” means another browser may still show older data, so the saved revision is confirmed first." },
       { title: "The January restart", text: "From 1 January 2027, each annual cycle starts with fresh copies of the 62 templates and dates shift forward a year. Manual additions do not repeat automatically." },
       { title: "Year-end review", text: "Earlier cycles remain available. The team checks both years for unfinished work and validates event-based dates before relying on a new calendar." },
     ] satisfies Point[],
   },
   reminders: {
     title: "What happens before a deadline",
-    text: "Reminder emails are written for each stage. Delivery is switched off for now, and no reminders have been sent.",
+    text: "The compliance team plans to send reminders to two designated employees. Templates cover five stages. Delivery is switched off, and no reminders were sent during this review.",
     stages: [
       { title: "3 days before", text: "Review the filing and collect the required documents." },
       { title: "2 days before", text: "Check outstanding work and flag blockers." },
@@ -189,15 +211,25 @@ export const COMPLIANCE_PAGE = {
     ] satisfies Point[],
     note: "The templates skip completed tasks, missing dates and deadlines more than three days away. A preview lets the team review the wording and layout without contacting anyone.",
   },
-  next: {
-    title: "What still needs verification",
-    text: "The task workflow is ready for a supervised local walkthrough. The shared rollout waits until the team can demonstrate these checks.",
+  search: {
+    title: "How a keyword reaches OneDrive",
+    text: "Both dashboards have a search view. The intended experience is to enter a keyword, see matching files and open a preview without leaving the dashboard.",
     points: [
-      { title: "Document search", text: "Both dashboards have a search view, designed to find OneDrive files by keyword and preview them in place. All 14 local tests passed. Live matching, previews and speed are not yet verified." },
-      { title: "Shared access", text: "Secure hosting, sign-in and permissions have to be in place before the dashboards are used beyond the local walkthrough." },
-      { title: "Working at the same time", text: "Two employees will use a test copy to try simultaneous edits, release, completion and offline recovery, and confirm that no change is silently lost." },
-      { title: "Reminder delivery", text: "Sending needs a confirmed schedule and a record of every email by task, date and recipient, so nobody is reminded twice." },
-      { title: "Measured results", text: "The pilot will measure time to find a file, sync delay, unresolved deadlines and failed saves. We will compare those with a manual baseline before claiming any time savings." },
+      { title: "Search path", text: "The search service asks Microsoft Graph for matches in one designated folder of a drive reported at about 1 TB. It checks the drive and folder path of each result, and keeps no local full-text index." },
+      { title: "Where it stands", text: "All 14 local search tests passed on 26 December, but the last live keyword check failed. Live matching, previews and update speed remain unverified." },
+      { title: "What would prove it works", text: "After an authorized sign-in, find a known file by name and by a phrase found only inside it. Open its preview on both dashboards, and check that a file outside the folder stays excluded." },
+    ] satisfies Point[],
+  },
+  next: {
+    title: "What the pilot needs to prove",
+    text: "The supervised walkthrough goes ahead on one local machine. The shared rollout waits until the team can demonstrate these checks.",
+    points: [
+      { title: "Compliance lead", text: "Reconcile the 13 past dates, review the 33 undated entries and check the January cycle against the source calendar." },
+      { title: "IT administrator", text: "Review file permissions, and verify results inside the folder, exclusions and previews." },
+      { title: "Application team", text: "Provide secure hosting with sign-in, and enforce permissions so administrators cannot change tasks." },
+      { title: "Two employees", text: "Use a test copy to try simultaneous edits, release, completion, offline recovery and reload. Check that both views agree and no change is silently lost." },
+      { title: "Pilot owner", text: "Measure time to find a file, sync delay, unresolved deadlines and failed saves. Compare with a manual baseline before claiming time savings." },
+      { title: "Reminder delivery", text: "Set the dispatch time and a repeat policy, and record each send to prevent duplicates. Delivery stays off while past filings are reconciled." },
     ] satisfies Point[],
   },
 }

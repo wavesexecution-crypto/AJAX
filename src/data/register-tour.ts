@@ -10,8 +10,8 @@ import upload from "@/assets/share-register/upload.webp"
 
 /**
  * Screenshots of the share register dashboard. The interface is
- * real and the data is fictional. The images were converted to black
- * and white to match the site.
+ * real and the data is fictional. The images keep AMPL's colors and
+ * logo. Our logo and name must never appear in them.
  */
 export interface Shot {
   src: string
@@ -28,19 +28,18 @@ export interface TourStop {
   shots: Shot[]
 }
 
-/** Also shown on the homepage. */
+/** Opens the case study page, and shown on the homepage. */
 export const OVERVIEW: Shot = { src: overview, width: 1550, height: 765, alt: "Overview with three headline figures, weekly movement, validation and closing price range", title: "Overview", text: "The weekly row puts new and exited holders beside validation results and closing price ranges." }
 
 export const TOUR_INTRO = {
   title: "Inside the dashboard",
-  text: "These are screens from the actual interface, shown in black and white with a fictional register. Its share total is the same in both weeks, yet the balances inside two groups moved substantially.",
+  text: "These are screens from the actual interface, in AMPL’s colors, with a fictional register. Its share total is the same in both weeks, yet the balances inside two groups moved substantially.",
 }
 
 export const TOUR: TourStop[] = [
   {
-    title: "Start with the weekly picture",
+    title: "See what needs a closer look",
     shots: [
-      OVERVIEW,
       { src: alerts, width: 922, height: 479, alt: "Smart Alerts listing Orchid Circle up 1,35,000 shares and Cedar Partners down 1,20,000", title: "Smart Alerts", text: "Orchid Circle gained 1,35,000 shares while Cedar Partners fell by 1,20,000. The alert gives an analyst a reason to investigate. The member list explains the change." },
     ],
   },
@@ -69,7 +68,7 @@ export const TOUR: TourStop[] = [
     title: "Check the file, then check the result",
     text: "The upload tool previews a proposed update. The integrity tool examines the register already on file.",
     shots: [
-      { src: upload, width: 922, height: 337, alt: "Upload window with a drop area for the raw workbook", title: "Before publication", text: "Choose the raw workbook. The team can review the comparison before committing changes to the shared register." },
+      { src: upload, width: 922, height: 279, alt: "Upload window with a drop area for the raw workbook", title: "Before publication", text: "Choose the raw workbook. The team can review the comparison before committing changes to the shared register." },
       { src: integrity, width: 922, height: 669, alt: "Data Integrity Centre showing matching record and share totals, seven missing tax identifiers and five unclassified locations", title: "After publication", text: "The totals agree, but seven records lack a valid tax identifier and five have no classified location. These counts can overlap. Keeping them visible helps the team investigate data quality separately from share totals." },
     ],
   },
