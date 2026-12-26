@@ -6,6 +6,8 @@
     { "source": "/contact.html", "destination": "/", "permanent": false },
     { "source": "/pricing", "destination": "/#how-we-work", "permanent": false },
     { "source": "/pricing.html", "destination": "/#how-we-work", "permanent": false },
+    { "source": "/services", "destination": "/#services", "permanent": false },
+    { "source": "/services.html", "destination": "/#services", "permanent": false },
     { "source": "/intake", "destination": "/#how-we-work", "permanent": false },
     { "source": "/intake.html", "destination": "/#how-we-work", "permanent": false }
   ],

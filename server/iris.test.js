@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -47,9 +47,16 @@ const JPEG = 'data:image/jpeg;base64,AAAA'
 
 test('Iris knows exactly what the website says', () => {
   for (const { name, description } of SERVICES) assert.ok(KNOWLEDGE.includes(`${name}: ${description}`), name)
+  for (const name of ['Seai WhatsApp', 'Seai Voice', 'Seai Custom']) assert.ok(KNOWLEDGE.includes(name), name)
   for (const { title, text } of STEPS) assert.ok(KNOWLEDGE.includes(`${title}. ${text}`), title)
   for (const { share } of PAYMENTS) assert.ok(KNOWLEDGE.includes(`${share}% is paid`))
   assert.ok(KNOWLEDGE.includes(CONTACT.phone))
+})
+
+test('the retired sales line stays gone', async () => {
+  for (const file of ['server/iris-knowledge.js', 'index.html', 'src/data/products.ts', 'src/data/services.ts', 'src/App.tsx']) {
+    assert.doesNotMatch(await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), /\bleads?\b|24\/7/i, file)
+  }
 })
 
 test('shows open times from the real calendar', async () => {

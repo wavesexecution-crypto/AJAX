@@ -54,7 +54,7 @@ export default function LiquidGlassTest() {
               </div>
               <div className="p-4 rounded-xl bg-white/5 border border-white/10">
                 <p className="text-xs text-white/50 uppercase tracking-wider mb-2">
-                  Leads Qualified
+                  Steps Automated
                 </p>
                 <p className="text-3xl font-light text-white">89</p>
               </div>

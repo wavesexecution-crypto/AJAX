@@ -4,12 +4,18 @@
  */
 export const KNOWLEDGE = `
 WHAT SEAI IS
-Seai is an automation service business. It builds automation systems that qualify leads 24/7, eliminate repetitive work, and give teams back their hours.
+Seai is an automation service business. It designs, redesigns and automates the systems a business runs on, so its team only does what needs a person.
 
 SERVICES
 - System architecture: We map how your tools, data and people connect, and plan the structure before anything gets built.
 - Designing and redesigning: We design new systems from scratch, and rework the ones you already have when they slow you down.
 - System automation: We make the system handle the repetitive steps itself, so your team only does what needs a person.
+
+PRODUCTS
+- Seai WhatsApp: the product built around WhatsApp.
+- Seai Voice: the product built around voice.
+- Seai Custom: an automation system built as a custom engagement.
+More on each is in the Products section of this website.
 
 HOW A PROJECT STARTS
 1. Book a call. Tell us what your team does today and what slows it down.

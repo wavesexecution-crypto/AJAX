@@ -6,17 +6,16 @@
  *   - the dedicated detail page (route `#/products/<slug>`) behind each
  *     product's "Explore" link
  *
- * Copy rule: only wording already present on the site is used here —
- * the product names themselves, and SEAI's own description of its
- * automation systems ("intelligent automation systems that qualify
- * leads 24/7, eliminate repetitive work, and give your team back the
- * hours that actually move the business forward"). No features,
- * pricing, integrations, or guarantees are claimed beyond that.
+ * Copy rule: say only what the rest of the site says — the product
+ * names, and the services in services.ts. No features, pricing,
+ * integrations, or guarantees are claimed beyond that.
  *
  * To add more detail later, extend the relevant product entry below:
  * every detail-page section renders only when its content is present,
  * so new paragraphs or list items can be added without layout changes.
  */
+
+import { SERVICES } from "@/data/services"
 
 export interface Product {
   /** URL slug used in the route `#/products/<slug>`. */
@@ -37,21 +36,16 @@ export interface Product {
   whoFor: string[]
 }
 
-/**
- * What every SEAI automation system is built to do, in the site's own
- * wording. Kept shared across products because the site states these
- * outcomes for SEAI's systems as a whole, not per product.
- */
-const SHARED_BENEFITS: string[] = [
-  "Qualify leads — SEAI builds intelligent automation systems that qualify leads 24/7.",
-  "Eliminate repetitive work — automation that removes the repetitive work from your team's day.",
-  "Give your team its time back — the hours that actually move the business forward.",
-]
+/** What goes into every system, shared because it is the same for each product. */
+const SHARED_BENEFITS: string[] = SERVICES.map(({ name, description }) => `${name} — ${description}`)
 
 const SHARED_WHO_FOR: string[] = [
-  "Teams that receive leads to qualify.",
-  "Teams spending time on repetitive work that automation can take over.",
+  "Teams slowed down by the system they already have.",
+  "Teams doing repetitive steps a system could handle.",
 ]
+
+const PITCH = "Seai designs, redesigns and automates the systems a business runs on, so your team only does what needs a person."
+const HOW_IT_STARTS = "It starts with a call. We audit your system, then give you a quotation based on what the audit shows."
 
 export const PRODUCTS: Product[] = [
   {
@@ -63,14 +57,14 @@ export const PRODUCTS: Product[] = [
       "As its name indicates, Seai WhatsApp is the SEAI product built around WhatsApp.",
     ],
     purpose: [
-      "SEAI builds intelligent automation systems that qualify leads 24/7, eliminate repetitive work, and give your team back the hours that actually move the business forward. Seai WhatsApp sits in that product range, as the WhatsApp entry.",
+      `${PITCH} Seai WhatsApp sits in that product range, as the WhatsApp entry.`,
     ],
     howItWorks: [
-      "Seai WhatsApp is presented alongside SEAI's other automation systems: systems built to qualify leads and remove repetitive work, so your team gets its time back.",
+      HOW_IT_STARTS,
     ],
     benefits: SHARED_BENEFITS,
     whoFor: [
-      "Teams that work with leads on WhatsApp.",
+      "Teams that talk to their customers on WhatsApp.",
       ...SHARED_WHO_FOR,
     ],
   },
@@ -83,14 +77,14 @@ export const PRODUCTS: Product[] = [
       "As its name indicates, Seai Voice is the SEAI product built around voice.",
     ],
     purpose: [
-      "SEAI builds intelligent automation systems that qualify leads 24/7, eliminate repetitive work, and give your team back the hours that actually move the business forward. Seai Voice sits in that product range, as the voice entry.",
+      `${PITCH} Seai Voice sits in that product range, as the voice entry.`,
     ],
     howItWorks: [
-      "Seai Voice is presented alongside SEAI's other automation systems: systems built to qualify leads and remove repetitive work, so your team gets its time back.",
+      HOW_IT_STARTS,
     ],
     benefits: SHARED_BENEFITS,
     whoFor: [
-      "Teams whose leads and enquiries come in by voice.",
+      "Teams whose enquiries come in by voice.",
       ...SHARED_WHO_FOR,
     ],
   },
@@ -103,10 +97,10 @@ export const PRODUCTS: Product[] = [
       "As its name indicates, Seai Custom is the custom entry in that range: an automation system built as a custom engagement rather than a standard product.",
     ],
     purpose: [
-      "SEAI builds intelligent automation systems that qualify leads 24/7, eliminate repetitive work, and give your team back the hours that actually move the business forward. Seai Custom is the custom way into that same range.",
+      `${PITCH} Seai Custom is the custom way into that same range.`,
     ],
     howItWorks: [
-      "Seai Custom is presented alongside SEAI's other automation systems: systems built to qualify leads and remove repetitive work, so your team gets its time back.",
+      HOW_IT_STARTS,
     ],
     benefits: SHARED_BENEFITS,
     whoFor: [
