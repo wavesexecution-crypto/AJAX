@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { Branding, ClientLogo, FilingCalendar, FirstRun, GroupChange, ScreenLink } from "@/components/case-study-parts"
-import { CLIENT, COMPLIANCE, COMPLIANCE_PATH, REGISTER, REGISTER_PATH, type Point } from "@/data/case-studies"
+import { CLIENT, COMPLIANCE, COMPLIANCE_PATH, QUOTE, REGISTER, REGISTER_PATH, type Point } from "@/data/case-studies"
 import { EMPLOYEE_SCREEN } from "@/data/compliance-screens"
 import { OVERVIEW, type Shot } from "@/data/register-tour"
 
@@ -66,6 +66,24 @@ function Preview({ shot, href, label, caption }: { shot: Shot; href: string; lab
   )
 }
 
+/** The client's words, signed under their right-hand end. */
+function ClientQuote() {
+  return (
+    <figure className="mt-14 w-fit max-w-full lg:mt-20">
+      <blockquote className="font-medium tracking-tight text-ampl-deep">
+        <p>
+          <span className="block text-[clamp(16px,4.9vw,44px)] leading-tight">“{QUOTE.lead}</span>{" "}
+          <span className="ink-in mt-1 block whitespace-nowrap pb-[0.18em] text-[clamp(31px,10.2vw,112px)] leading-[1.05] tracking-[-0.045em]">{QUOTE.point}”</span>
+        </p>
+      </blockquote>
+      <figcaption className="mt-5 text-right lg:mt-6">
+        <span className="block text-[18px] font-semibold text-ampl-deep lg:text-[20px]">{QUOTE.name}</span>
+        <span className="mt-1 block text-[15px] text-ampl-muted lg:text-[16px]">{QUOTE.role}</span>
+      </figcaption>
+    </figure>
+  )
+}
+
 /** Set in AMPL's palette and typeface rather than ours, like the products it shows. */
 export function CaseStudySection() {
   return (
@@ -75,7 +93,8 @@ export function CaseStudySection() {
         <h3>
           <ClientLogo className="w-[min(100%,560px)]" />
         </h3>
-        <p className="mt-10 max-w-2xl text-[19px] leading-relaxed text-ampl-muted">{CLIENT.text}</p>
+        <ClientQuote />
+        <p className="mt-16 max-w-2xl text-[19px] leading-relaxed text-ampl-muted">{CLIENT.text}</p>
         <p className="mt-5 max-w-2xl text-[19px] font-medium leading-relaxed text-ampl-deep">
           Two jobs that lived in workbooks, rebuilt as dashboards.
         </p>

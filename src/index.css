@@ -93,6 +93,8 @@
 
   body {
     overflow-x: hidden;
+    /* Unlike hidden, clip leaves scrolling to the page, which scroll-driven animations follow. */
+    overflow-x: clip;
     -webkit-overflow-scrolling: touch;
     background: #050505;
     color: #fafafa;
@@ -116,6 +118,26 @@
     #fff;
 }
 .ampl-surface ::selection { background: var(--color-ampl-teal); color: #fff; }
+
+/* The client's words fill with ink as they scroll up the screen. Browsers
+   without scroll-driven animation simply show them filled. */
+@supports (animation-timeline: view()) and (background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ink-in {
+      color: transparent;
+      background: linear-gradient(100deg, var(--color-ampl-deep) 45%, rgb(0 105 105 / 0.16) 55%) 100% 0 / 230% 100% no-repeat;
+      background-clip: text;
+      animation: ink-in linear both;
+      animation-timeline: view();
+      animation-range: cover 12% cover 48%;
+    }
+  }
+}
+@keyframes ink-in {
+  to {
+    background-position: 0 0;
+  }
+}
 
 /* New chat messages rise into place. */
 @media (prefers-reduced-motion: no-preference) {

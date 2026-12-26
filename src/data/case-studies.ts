@@ -11,6 +11,14 @@ export const CLIENT = {
   text: "AMPL Capital is a financial services company working across India and the UK. It started in 2017 and was formerly called Credent Global Finance. Its work covers non-bank lending, asset management, wealth management and investment banking for individuals, companies and financial institutions.",
 }
 
+/** In the client's own words, as given to us. Don't reword it. */
+export const QUOTE = {
+  lead: "This is what I wanted to achieve,",
+  point: "zero dependency",
+  name: "Aditya Vikram Kanoria",
+  role: "MD of AMPL Capital",
+}
+
 /** How the dashboards were branded. Colors come from AMPL's own website. */
 export const BRANDING = {
   title: "You won’t find our logo in the product",
