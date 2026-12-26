@@ -108,11 +108,12 @@
 .promo-track span {height:clamp(30px,4dvh,42px);white-space:nowrap}
 .promo-track b {margin:0 clamp(20px,2.5vw,44px);font-size:1.45em}
 @keyframes promo-scroll {to {transform:translateX(-12.5%)}}
-.promo-strip:is(:hover,:focus-visible) .promo-track {animation-play-state:paused}
+.promo-strip {display:flex}
+.promo-strip a {flex:1;overflow:hidden}
+.promo-strip button {display:grid;place-items:center;width:42px;cursor:pointer;border-left:1px solid #0003}
+.promo-strip :focus-visible {outline:2px solid black;outline-offset:-3px}
 @media (prefers-reduced-motion:reduce) {
-  .promo-track {display:none}
-  .promo-strip {text-align:center;line-height:32px}
-  .promo-strip::after {content:attr(aria-label)}
+  .promo-track {animation-duration:26s}
 }
 @media (max-height:800px) and (min-width:601px) {
   .store-header {padding-block:clamp(8px,2dvh,16px)}

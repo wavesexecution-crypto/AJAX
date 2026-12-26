@@ -1,11 +1,12 @@
-import { StrictMode } from "react";
+import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Heart, ShoppingCart } from "lucide-react";
+import { Heart, ShoppingCart, Pause, Play } from "lucide-react";
 import Collection from "./Collection";
 import { LiquidMetalButton } from "./components/ui/liquid-metal-button";
 import "./storefront.css";
 
 function Storefront() {
+  const [paused, setPaused] = useState(false);
   return (
     <>
       <header className="store-header">
@@ -22,13 +23,19 @@ function Storefront() {
             <Heart size={20} aria-hidden="true" />
           </LiquidMetalButton>
         </nav>
-        <a className="promo-strip" href="#collection" aria-label="Shop the Darling lighter collection">
-          <span className="promo-track" aria-hidden="true">
+        <div className="promo-strip">
+        <a href="#collection" aria-label="Shop the Darling lighter collection">
+          <span className="promo-track" style={{animationPlayState: paused ? "paused" : "running"}} aria-hidden="true">
             {Array.from({length: 8}, (_, i) => (
               <span key={i}>Darling Lighters <b>✦</b> Shop the collection <b>✦</b> Find your flame <b>✦</b></span>
             ))}
           </span>
         </a>
+        <button type="button" aria-label={paused ? "Play announcements" : "Pause announcements"}
+          onClick={() => setPaused(value => !value)}>
+          {paused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
+        </button>
+        </div>
       </header>
       <Collection />
     </>
