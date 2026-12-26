@@ -7,12 +7,15 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"server/*.test.js\"",
+    "bookings": "vercel env run -e production -- node scripts/bookings.js"
   },
   "dependencies": {
     "@paper-design/shaders": "^0.0.84",
     "@radix-ui/react-slot": "^1.5.0",
     "@tailwindcss/postcss": "^4.3.5",
+    "@vercel/blob": "^3.0.1",
     "autoprefixer": "^10.7.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

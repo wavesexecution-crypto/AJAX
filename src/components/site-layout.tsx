@@ -158,7 +158,7 @@ export function SiteFooter() {
       name="Seai."
       legalName="Seai Automation"
       year={YEAR}
-      description="Intelligent automation systems that qualify leads, remove repetitive work, and give your team its time back."
+      description="Automation Service Business"
       columns={[
         {
           title: "Navigate",

@@ -107,11 +107,6 @@ export default function App() {
               <p className="mt-4 text-xs font-mono uppercase tracking-widest text-white/50">
                 Automation Service Business
               </p>
-              <p className="mt-8 max-w-md text-[15px] leading-relaxed text-white/60">
-                We build intelligent automation systems that qualify leads 24/7,
-                eliminate repetitive work, and give your team back the hours that
-                actually move the business forward.
-              </p>
               <div className="mt-10 flex items-center gap-3">
                 <div className="flex -space-x-2">
                   {["AC", "NV", "OS", "LM"].map((initials) => (

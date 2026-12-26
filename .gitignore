@@ -24,3 +24,8 @@ dist-ssr
 *.sw?
 
 .vercel
+
+# Practice bookings made while previewing the site
+.bookings-preview
+
+.env*

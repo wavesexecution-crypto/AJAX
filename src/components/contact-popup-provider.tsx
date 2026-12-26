@@ -1,16 +1,19 @@
 import { useCallback, useState, type ReactNode } from "react"
 import { ContactDialog } from "@/components/contact-dialog"
-import { ContactPopupContext } from "@/lib/contact-popup"
+import { BookSlotContext, ContactPopupContext } from "@/lib/contact-popup"
 
-/** Holds the site's single contact popup so any button can open it. */
+/** Holds the site's single booking popup so any button can open it. */
 export function ContactPopupProvider({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const openPopup = useCallback(() => setOpen(true), [])
+  const [popup, setPopup] = useState<{ slot: string | null } | null>(null)
+  const openPopup = useCallback(() => setPopup({ slot: null }), [])
+  const bookSlot = useCallback((slot: string) => setPopup({ slot }), [])
 
   return (
     <ContactPopupContext value={openPopup}>
-      {children}
-      {open && <ContactDialog onClose={() => setOpen(false)} />}
+      <BookSlotContext value={bookSlot}>
+        {children}
+        {popup && <ContactDialog initialSlot={popup.slot} onClose={() => setPopup(null)} />}
+      </BookSlotContext>
     </ContactPopupContext>
   )
 }
