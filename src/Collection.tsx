@@ -1,3 +1,4 @@
+import { Heart } from "lucide-react";
 import Velaris from "./components/ui/velaris";
 import {useEffect, useRef, useState} from "react";
 import products from "./products.json";
@@ -141,7 +142,11 @@ export default function Collection() {
             <h1>{item.name}</h1>
             <p>{item.description}</p>
             <button disabled={item.sold} className="buy" onClick={()=>bag.toggle(item.name)}>{item.sold?"Out of stock":bag.list.includes(item.name)?"Remove from cart":"Add to cart"}</button>
-            <button onClick={()=>saved.toggle(item.name)}>{saved.list.includes(item.name)?"♥  Saved":"♡  Save to wishlist"}</button>
+            <button className="wishlist-toggle" aria-pressed={saved.list.includes(item.name)}
+              onClick={()=>saved.toggle(item.name)}>
+              <Heart size={19} strokeWidth={1.7} aria-hidden="true" />
+              {saved.list.includes(item.name) ? "Saved to wishlist" : "Save to wishlist"}
+            </button>
           </div>
         </div> : <div className="listing">
           <div className="heading">

@@ -325,7 +325,29 @@ html:has(.catalog[open]) {overflow:hidden}
 }
 .product .copy button {border-radius: 30px; padding: 14px}
 .product .buy:enabled {background: white; color: #171717}
-.product .copy button:last-child {box-shadow: inset 0 0 0 1px #ffffff66}
+.product .wishlist-toggle {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:48px;
+  font-size:15px;
+  font-weight:500;
+  color:white;
+  background:linear-gradient(165deg,#ffffff26,transparent 65%),#10060b59;
+  box-shadow:inset 0 1px 1px #fffa,inset 0 0 0 1px #ffffff59,0 4px 12px #0001;
+}
+.product .wishlist-toggle[aria-pressed=true] {background:#fff2f5ed;color:#98102d}
+.wishlist-toggle[aria-pressed=true] svg {fill:#df1643;stroke:#df1643}
+.wishlist-toggle:focus-visible {outline:2px solid white;outline-offset:4px}
+@media (prefers-reduced-motion:no-preference) {
+  .wishlist-toggle,.wishlist-toggle svg {transition:transform .2s ease,background-color .25s,color .25s}
+  .wishlist-toggle:active {transform:scale(.98)}
+  @media (hover:hover) {
+    .wishlist-toggle:hover svg {transform:scale(1.15)}
+    .product .wishlist-toggle[aria-pressed=false]:hover {background-color:#10060b88}
+  }
+}
 @media(prefers-reduced-motion:reduce){
  .collection-motion::before {animation:none}
  .collection-motion > div {display:none}
