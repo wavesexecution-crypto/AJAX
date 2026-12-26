@@ -72,6 +72,8 @@ export function BookingCalendar({ slots, onPick }: { slots: string[]; onPick: (s
               </button>
             )
           })}
+          {/* Empty days keep every month six rows tall, so the popup never jumps. */}
+          {Array.from({ length: 42 - blanks - length }, (_, i) => <span key={`rest-${i}`} aria-hidden="true" className="mx-auto aspect-square w-full max-w-11" />)}
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Menu, X } from "lucide-react"
+import { PhoneMenu } from "@/components/phone-menu"
 import { LiquidButton } from "@/components/ui/liquid-glass-button"
 import { LiquidMetalBorder } from "@/components/ui/liquid-metal-border"
 import Velaris from "@/components/ui/velaris"
@@ -62,10 +62,14 @@ interface SiteNavProps {
 /** Fixed navbar shared by the home page and the product detail pages. */
 export function SiteNav({ onSection }: SiteNavProps) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [light, setLight] = useState(false)
+  // Stays on while the closing animation plays.
+  const [menuShown, setMenuShown] = useState(false)
+  const [overLight, setLight] = useState(false)
+  const light = overLight && !menuShown
   const openContact = useContactPopup()
   const navRef = useRef<HTMLElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
+  const barRefs = useRef<(HTMLSpanElement | null)[]>([])
 
   // The case studies use the client's light palette, so the navbar turns light while over one.
   useEffect(() => {
@@ -76,7 +80,7 @@ export function SiteNav({ onSection }: SiteNavProps) {
     return () => observer.disconnect()
   }, [])
 
-  // Close the phone menu on Escape or a tap outside the navbar.
+  // Close the phone menu on Escape, when keyboard focus moves on to the page behind, or on a wider screen.
   useEffect(() => {
     if (!menuOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -84,16 +88,26 @@ export function SiteNav({ onSection }: SiteNavProps) {
       setMenuOpen(false)
       toggleRef.current?.focus()
     }
-    const onPointerDown = (e: PointerEvent) => {
-      if (!navRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target as Element
+      if (!navRef.current?.contains(target) && !target.closest("#mobile-menu")) setMenuOpen(false)
     }
+    const wide = window.matchMedia("(min-width: 768px)")
+    const onWide = () => setMenuOpen(false)
     document.addEventListener("keydown", onKeyDown)
-    document.addEventListener("pointerdown", onPointerDown)
+    document.addEventListener("focusin", onFocusIn)
+    wide.addEventListener("change", onWide)
     return () => {
       document.removeEventListener("keydown", onKeyDown)
-      document.removeEventListener("pointerdown", onPointerDown)
+      document.removeEventListener("focusin", onFocusIn)
+      wide.removeEventListener("change", onWide)
     }
   }, [menuOpen])
+
+  const toggleMenu = () => {
+    setMenuShown(true)
+    setMenuOpen((open) => !open)
+  }
 
   const goTo = (id: string) => {
     setMenuOpen(false)
@@ -101,7 +115,9 @@ export function SiteNav({ onSection }: SiteNavProps) {
   }
 
   return (
-    <nav ref={navRef} className={cn("fixed top-0 left-0 right-0 z-50 flex h-16 items-center justify-between px-6 backdrop-blur-xl", light && "border-b border-ampl-line bg-white/90")}>
+    <>
+    {/* The blur comes off while the menu shows, so its drops stay sharp behind the navbar. */}
+    <nav ref={navRef} className={cn("fixed top-0 left-0 right-0 z-50 flex h-16 items-center justify-between px-6", !menuShown && "backdrop-blur-xl", light && "border-b border-ampl-line bg-white/90")}>
       <a
         href="#hero"
         className={cn("flex items-center gap-2 font-serif text-[32px] font-light tracking-tight", light ? "text-ampl-deep" : "text-white")}
@@ -123,28 +139,29 @@ export function SiteNav({ onSection }: SiteNavProps) {
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={toggleMenu}
         >
-          {menuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
+          {/* The menu animates its own copies of these bars, so they step aside while it shows. */}
+          <span className={cn("col-start-1 row-start-1 flex flex-col gap-[5px]", menuShown && "invisible")}>
+            {NAV_ITEMS.map(({ id }, index) => (
+              <span key={id} ref={(el) => { barRefs.current[index] = el }} className="h-[2px] w-6 rounded-full bg-current" />
+            ))}
+          </span>
+          <span className={cn("col-start-1 row-start-1 text-[14px] transition-opacity duration-200", menuOpen ? "opacity-100 delay-[400ms]" : "opacity-0")}>Close</span>
         </button>
       </div>
-      <div
-        id="mobile-menu"
-        hidden={!menuOpen}
-        className={cn("absolute inset-x-0 top-full border-y px-6 py-2 md:hidden", light ? "border-ampl-line bg-white" : "border-white/10 bg-[#050505]")}
-      >
-        {NAV_ITEMS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            className={cn("block w-full border-b py-4 text-left font-serif text-[22px] font-light transition-colors last:border-b-0 focus-visible:outline-2", light ? "border-ampl-line text-ampl-deep focus-visible:outline-ampl-deep" : "border-white/10 text-white/80 hover:text-white focus-visible:outline-white/60")}
-            onClick={() => goTo(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
     </nav>
+    {menuShown && (
+      <PhoneMenu
+        items={NAV_ITEMS}
+        open={menuOpen}
+        bars={barRefs}
+        onSelect={goTo}
+        onDismiss={() => setMenuOpen(false)}
+        onClosed={() => setMenuShown(false)}
+      />
+    )}
+    </>
   )
 }
 

@@ -87,6 +87,8 @@
 
   html {
     overflow-x: hidden;
+    /* Keeps the page still when a popup hides the scrollbar. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -114,3 +116,16 @@
     #fff;
 }
 .ampl-surface ::selection { background: var(--color-ampl-teal); color: #fff; }
+
+/* New chat messages rise into place. */
+@media (prefers-reduced-motion: no-preference) {
+  .iris-message {
+    animation: iris-message 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+@keyframes iris-message {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}

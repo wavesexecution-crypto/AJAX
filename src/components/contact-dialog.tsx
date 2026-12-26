@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowLeft, X } from "lucide-react"
 import { BookingCalendar } from "@/components/booking-calendar"
 import { LiquidMetalBorder } from "@/components/ui/liquid-metal-border"
 import { CONTACT } from "@/data/contact"
 import { bookCall, BookingError, fetchOpenSlots, formatDay, formatTime } from "@/lib/bookings"
+import { usePopupMotion, useSmoothSteps } from "@/lib/popup-motion"
 import { cn } from "@/lib/utils"
 
 interface ContactDialogProps {
@@ -33,19 +34,8 @@ export function ContactDialog({ initialSlot, onClose }: ContactDialogProps) {
   const [booked, setBooked] = useState(false)
   const dialNumber = CONTACT.phone.replace(/[^\d+]/g, "")
 
-  // Layout effect: close() must run before the dialog leaves the page,
-  // otherwise the browser cannot return focus to the opener.
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (!dialog.open) dialog.showModal()
-    const previousOverflow = document.documentElement.style.overflow
-    document.documentElement.style.overflow = "hidden"
-    return () => {
-      document.documentElement.style.overflow = previousOverflow
-      dialog.close()
-    }
-  }, [])
+  const panelRef = useRef<HTMLDivElement>(null)
+  const close = usePopupMotion(dialogRef, panelRef, onClose)
 
   const load = useCallback(() => {
     fetchOpenSlots().then(
@@ -57,8 +47,9 @@ export function ContactDialog({ initialSlot, onClose }: ContactDialogProps) {
 
   // Each step replaces the last, so move the reader to its heading.
   const step = booked ? "done" : slot ? "details" : "pick"
+  useSmoothSteps(dialogRef, panelRef, step === "pick" ? `pick ${loadFailed ? "failed" : slots ? "ready" : "loading"}` : step)
   useEffect(() => {
-    if (step !== "pick") headingRef.current?.focus()
+    if (step !== "pick") headingRef.current?.focus({ preventScroll: true })
   }, [step])
 
   const submit = async (event: FormEvent) => {
@@ -99,16 +90,16 @@ export function ContactDialog({ initialSlot, onClose }: ContactDialogProps) {
       ref={dialogRef}
       aria-labelledby="contact-dialog-title"
       className={cn("m-auto w-[calc(100%-2rem)] bg-transparent p-0 text-white backdrop:bg-black/70 backdrop:backdrop-blur-sm", step === "pick" ? "max-w-2xl" : "max-w-lg")}
-      onCancel={(e) => { e.preventDefault(); onClose() }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+      onCancel={(e) => { e.preventDefault(); close() }}
+      onClick={(e) => { if (e.target === e.currentTarget) close() }}
     >
       <LiquidMetalBorder className="rounded-[32px]" thickness={2}>
-        <div className="relative max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[32px] [scrollbar-color:rgb(255_255_255/0.3)_transparent] [scrollbar-width:thin] bg-[#0a0a0a] p-6 sm:p-10">
+        <div ref={panelRef} className="relative max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[32px] [scrollbar-color:rgb(255_255_255/0.3)_transparent] [scrollbar-width:thin] bg-[#0a0a0a] p-6 sm:p-10">
           <button
             type="button"
             aria-label="Close"
             className="absolute right-4 top-4 grid size-11 place-items-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white/60"
-            onClick={onClose}
+            onClick={close}
           >
             <X className="size-5" />
           </button>
@@ -171,7 +162,7 @@ export function ContactDialog({ initialSlot, onClose }: ContactDialogProps) {
               <p className="mt-2 text-[16px] leading-relaxed text-white/70">
                 {CONTACT.name} will call {details.phone.trim()}.{callLink && <> To change it, call {callLink}.</>}
               </p>
-              <button type="button" className={cn(PRIMARY, "mt-8")} onClick={onClose}>Done</button>
+              <button type="button" className={cn(PRIMARY, "mt-8")} onClick={close}>Done</button>
             </>
           )}
         </div>
