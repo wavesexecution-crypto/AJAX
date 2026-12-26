@@ -91,3 +91,34 @@
 
 
 
+
+.promo-strip {
+  position:absolute;
+  inset:100% 0 auto;
+  overflow:hidden;
+  color:#111;
+  background:linear-gradient(175deg,#aaa,#fff 25%,#bbb 48%,#fff 72%,#999);
+  box-shadow:inset 0 1px #fff,inset 0 -1px #999;
+  text-transform:uppercase;
+  font:600 clamp(10px,.77vw,13px)/1 Arial,sans-serif;
+  letter-spacing:.17em;
+}
+.promo-track,.promo-track span {display:flex;width:max-content;align-items:center}
+.promo-track {animation:promo-scroll 18s linear infinite}
+.promo-track span {height:clamp(30px,4dvh,42px);white-space:nowrap}
+.promo-track b {margin:0 clamp(20px,2.5vw,44px);font-size:1.45em}
+@keyframes promo-scroll {to {transform:translateX(-12.5%)}}
+.promo-strip:is(:hover,:focus-visible) .promo-track {animation-play-state:paused}
+@media (prefers-reduced-motion:reduce) {
+  .promo-track {display:none}
+  .promo-strip {text-align:center;line-height:32px}
+  .promo-strip::after {content:attr(aria-label)}
+}
+@media (max-height:800px) and (min-width:601px) {
+  .store-header {padding-block:clamp(8px,2dvh,16px)}
+  .store-header .brand {width:min(12vw,24dvh)}
+}
+@media (max-height:540px) {
+  .store-header {padding-block:6px}
+  .promo-track span {height:24px}
+}

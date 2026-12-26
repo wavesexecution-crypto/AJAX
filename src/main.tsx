@@ -22,6 +22,13 @@ function Storefront() {
             <Heart size={20} aria-hidden="true" />
           </LiquidMetalButton>
         </nav>
+        <a className="promo-strip" href="#collection" aria-label="Shop the Darling lighter collection">
+          <span className="promo-track" aria-hidden="true">
+            {Array.from({length: 8}, (_, i) => (
+              <span key={i}>Darling Lighters <b>✦</b> Shop the collection <b>✦</b> Find your flame <b>✦</b></span>
+            ))}
+          </span>
+        </a>
       </header>
       <Collection />
     </>
