@@ -102,7 +102,10 @@
           <video src="/assets/chrome-drip-slow.mp4" preload="auto" data-phase="0" data-speed="1" muted playsinline loop></video>
         </div>
         <a class="lighter-link" href="#collection/beast" aria-label="View Beast">
-          <video class="rotation" src="/assets/DRLA1-continuous.mp4" poster="/assets/DRLA1.webp" aria-label="Beast" muted playsinline loop preload="auto"></video>
+          <video class="rotation" poster="/assets/DRLA1.webp" aria-label="Beast" muted playsinline loop preload="auto">
+            <source media="(max-width: 600px)" src="/assets/DRLA1-touch.mp4">
+            <source src="/assets/DRLA1-continuous.mp4">
+          </video>
         </a>
       </div>
       <div class="lighter-display">
@@ -110,7 +113,10 @@
           <video src="/assets/chrome-drip-slow.mp4" preload="auto" data-phase="0.37" data-speed="0.89" muted playsinline loop></video>
         </div>
         <a class="lighter-link" href="#collection/pickle-rick" aria-label="View Pickle Rick">
-          <video class="rotation" src="/assets/DRLS2-continuous.mp4" poster="/assets/DRLS2.webp" aria-label="Pickle Rick" muted playsinline loop preload="auto"></video>
+          <video class="rotation" poster="/assets/DRLS2.webp" aria-label="Pickle Rick" muted playsinline loop preload="auto">
+            <source media="(max-width: 600px)" src="/assets/DRLS2-touch.mp4">
+            <source src="/assets/DRLS2-continuous.mp4">
+          </video>
         </a>
       </div>
       <div class="lighter-display">
@@ -118,7 +124,10 @@
           <video src="/assets/chrome-drip-slow.mp4" preload="auto" data-phase="0.71" data-speed="1.08" muted playsinline loop></video>
         </div>
         <a class="lighter-link" href="#collection/hmmm" aria-label="View Hmmm">
-          <video class="rotation" src="/assets/DRLA3-continuous.mp4" poster="/assets/DRLA3.webp" aria-label="Hmmm" muted playsinline loop preload="auto"></video>
+          <video class="rotation" poster="/assets/DRLA3.webp" aria-label="Hmmm" muted playsinline loop preload="auto">
+            <source media="(max-width: 600px)" src="/assets/DRLA3-touch.mp4">
+            <source src="/assets/DRLA3-continuous.mp4">
+          </video>
         </a>
       </div>
       <button class="switch-lighter previous" aria-label="Previous lighter">
@@ -135,41 +144,46 @@
       let active = 0;
       const mobile = matchMedia("(max-width: 600px)");
       const links = Array.from(stage.querySelectorAll(".lighter-link"));
-      function resetPosition() {
-        for (const link of links) link.style.removeProperty("transform");
-      }
-      window.addEventListener("resize", resetPosition);
+      const scrubbing = new Set();
       for (const link of links) {
+        const video = link.querySelector(".rotation");
         let drag = null;
         let moved = false;
+        let target = null;
+        function seek() {
+          if (target === null || video.seeking) return;
+          video.currentTime = target;
+          target = null;
+        }
+        video.addEventListener("seeked", seek);
         link.addEventListener("pointerdown", event => {
-          moved = false;
           if (!mobile.matches || !event.isPrimary || event.button !== 0) return;
-          const rect = link.getBoundingClientRect();
-          const matrix = new DOMMatrixReadOnly(getComputedStyle(link).transform === "none"
-            ? undefined : getComputedStyle(link).transform);
-          drag = {id:event.pointerId, x:event.clientX, y:event.clientY, rect,
-            left:matrix.m41, top:matrix.m42,
-            minY:document.querySelector(".promo-strip")?.getBoundingClientRect().bottom || 0};
+          moved = false;
+          drag = {id:event.pointerId, x:event.clientX, start:video.currentTime};
           link.setPointerCapture(event.pointerId);
         });
         link.addEventListener("pointermove", event => {
-          if (drag?.id !== event.pointerId) return;
+          if (drag?.id !== event.pointerId || !Number.isFinite(video.duration)) return;
           const dx = event.clientX - drag.x;
-          const dy = event.clientY - drag.y;
-          if (!moved && Math.hypot(dx,dy) < 7) return;
-          moved = true;
-          const x = drag.left + Math.max(-drag.rect.left, Math.min(dx,innerWidth-drag.rect.right));
-          const y = drag.top + Math.max(drag.minY-drag.rect.top, Math.min(dy,innerHeight-drag.rect.bottom));
-          link.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+          if (!moved && Math.abs(dx) < 6) return;
+          if (!moved) {
+            moved = true;
+            scrubbing.add(video);
+            video.pause();
+          }
+          const fraction = drag.start / video.duration + dx / (innerWidth * .85);
+          target = (fraction - Math.floor(fraction)) * video.duration;
+          seek();
         });
-        link.addEventListener("lostpointercapture", () => { drag = null; });
+        link.addEventListener("lostpointercapture", () => {
+          drag = null;
+          if (scrubbing.delete(video)) resume(video);
+        });
         link.addEventListener("click", event => {
           if (moved && event.detail) event.preventDefault();
         });
       }
       function switchLighter(step) {
-        resetPosition();
         slides[active].classList.remove("selected");
         active = (active + step + slides.length) % slides.length;
         slides[active].classList.add("selected");
@@ -195,7 +209,7 @@
 
       // Each base starts independently and keeps its poster until playback begins.
       function resume(video) {
-        if (document.hidden || video.error || !video.paused) return;
+        if (scrubbing.has(video) || document.hidden || video.error || !video.paused) return;
         video.play().catch(() => {
           video.classList.remove("playing");
         });
@@ -230,7 +244,7 @@
         }
       }));
       Promise.all(buffered).then(() => {
-        rotations.forEach(video => video.play().catch(() => {}));
+        rotations.forEach(resume);
       });
 
       showPosters();
