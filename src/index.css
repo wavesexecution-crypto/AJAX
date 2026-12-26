@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  /* Black & white dominant palette */
+  --bg-white: #ffffff;
+  --bg-offwhite: #f8fafc;
+  --bg-gray: #f1f5f9;
+  --bg-section-2: #e2e8f0;
+  --bg-section-3: #cbd5e1;
+
+  /* Section colors (monochrome) */
+  --color-hero: #ffffff;
+  --color-features: #f8fafc;
+  --color-about: #f1f5f9;
+  --color-testimonials: #e2e8f0;
+  --color-cta: #ffffff;
+  --color-footer: #0f172a;
+
+  /* Black secondary */
+  --text: #0f172a;
+  --text-dim: #475569;
+  --accent: #000000;
+  --accent-soft: rgba(0, 0, 0, 0.08);
+  --border: #e2e8f0;
+
+  /* Semantic colors used by the wordmark footer (monochrome, over the live bg) */
+  --color-background: transparent;
+  --color-foreground: #fafafa;
+  --color-muted-foreground: #a1a1a1;
+  --color-primary: #ffffff;
+  --color-primary-foreground: #050505;
+
+  /* shadcn/ui CSS variables mapped to Tailwind theme */
+  --background: 0 0% 100%;
+  --foreground: 240 10% 3.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 10% 3.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 3.9%;
+  --primary: 0 0% 0%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 4.8% 95.9%;
+  --secondary-foreground: 0 0% 0%;
+  --muted: 240 4.8% 95.9%;
+  --muted-foreground: 0 0% 46.1%;
+  --accent: 240 4.8% 95.9%;
+  --accent-foreground: 0 0% 0%;
+  --destructive: 0 0% 0%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 5.9% 90%;
+  --input: 240 5.9% 90%;
+  --ring: 0 0% 0%;
+  --radius: 0.5rem;
+
+  /* Apple-like fonts (SF Pro / San Francisco) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font: 18px/1.5 var(--font-sans);
+  color: #fafafa;
+  background: #050505;
+  color-scheme: dark;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  html {
+    overflow-x: hidden;
+  }
+
+  body {
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    background: #050505;
+    color: #fafafa;
+  }
+}
