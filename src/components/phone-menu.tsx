@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
-import { LiquidMetalLine } from "@/components/ui/liquid-metal-border"
 
 /** Timings in milliseconds. Each bar's journey: bead up, fall, splash into a line, raise its word. */
 const FALL = 440
@@ -29,8 +28,8 @@ interface PhoneMenuProps {
 
 /**
  * Full-screen phone menu made from its own icon. The three bars melt into
- * drops, fall, and spread into the live metal lines the three links stand
- * on. Mount it to open it and unmount it on `onClosed`.
+ * drops, fall, and spread into the white lines the three links stand on.
+ * Mount it to open it and unmount it on `onClosed`.
  */
 export function PhoneMenu({ items, open, bars, onSelect, onDismiss, onClosed }: PhoneMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -121,8 +120,7 @@ export function PhoneMenu({ items, open, bars, onSelect, onDismiss, onClosed }: 
             >
               <span data-word className="block pb-1"><span className="block origin-bottom-left transition-transform duration-200 group-active:scale-95">{label}</span></span>
             </button>
-            {/* The white shows for the instant before the live metal starts. */}
-            <div data-line aria-hidden="true" className="isolate bg-white/70"><LiquidMetalLine thickness={2} /></div>
+            <div data-line aria-hidden="true" className="h-[2px] bg-white" />
           </li>
         ))}
       </ul>

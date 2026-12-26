@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { X } from "lucide-react"
 import { PhoneMenu } from "@/components/phone-menu"
 import { LiquidButton } from "@/components/ui/liquid-glass-button"
 import { LiquidMetalBorder } from "@/components/ui/liquid-metal-border"
@@ -147,7 +148,7 @@ export function SiteNav({ onSection }: SiteNavProps) {
               <span key={id} ref={(el) => { barRefs.current[index] = el }} className="h-[2px] w-6 rounded-full bg-current" />
             ))}
           </span>
-          <span className={cn("col-start-1 row-start-1 text-[14px] transition-opacity duration-200", menuOpen ? "opacity-100 delay-[400ms]" : "opacity-0")}>Close</span>
+          <X aria-hidden="true" className={cn("col-start-1 row-start-1 size-7 transition-[opacity,rotate] duration-300", menuOpen ? "rotate-0 opacity-100 delay-[400ms]" : "-rotate-90 opacity-0")} />
         </button>
       </div>
     </nav>
