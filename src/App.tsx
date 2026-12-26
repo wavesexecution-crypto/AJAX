@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { LiquidMetalBorder } from "@/components/ui/liquid-metal-border"
 import { LiquidMetalButton } from "@/components/ui/liquid-metal-button"
 import { CaseStudySection } from "@/components/case-study-section"
+import { ProcessSection } from "@/components/process-section"
 import { ServicesSection } from "@/components/services-section"
 import { SiteBackground, SiteFooter, SiteNav } from "@/components/site-layout"
 import { COMPLIANCE_PATH, REGISTER_PATH } from "@/data/case-studies"
@@ -157,6 +158,7 @@ export default function App() {
           </div>
         </section>
         <ServicesSection />
+        <ProcessSection />
         <CaseStudySection />
       </main>
 

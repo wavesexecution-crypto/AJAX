@@ -2,7 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     { "source": "/contact", "destination": "/", "permanent": false },
-    { "source": "/contact.html", "destination": "/", "permanent": false }
+    { "source": "/contact.html", "destination": "/", "permanent": false },
+    { "source": "/pricing", "destination": "/#how-we-work", "permanent": false },
+    { "source": "/pricing.html", "destination": "/#how-we-work", "permanent": false }
   ],
   "rewrites": [
     { "source": "/:path+", "destination": "https://seaipublic.vercel.app/:path+" }
