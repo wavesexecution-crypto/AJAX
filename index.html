@@ -63,7 +63,13 @@
         }
         /* Stack rotations over a single persistent platform. */
         .lighter-display {grid-area:1 / 1;width:min(96vw,54dvh);isolation:auto;pointer-events:none}
-        .lighter-link {pointer-events:auto}
+        .lighter-link {
+          pointer-events:auto;touch-action:none;user-select:none;
+          -webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;
+          cursor:grab;mix-blend-mode:screen;z-index:2;
+        }
+        .lighter-link:active {cursor:grabbing}
+        .switch-lighter {z-index:3}
         .lighter-display:not(:first-child) .chrome-base,
         .lighter-display:not(.selected) .lighter-link {display:none}
         .switch-lighter {
@@ -127,7 +133,43 @@
       const stage = document.querySelector(".still-life");
       const slides = Array.from(stage.querySelectorAll(".lighter-display"));
       let active = 0;
+      const mobile = matchMedia("(max-width: 600px)");
+      const links = Array.from(stage.querySelectorAll(".lighter-link"));
+      function resetPosition() {
+        for (const link of links) link.style.removeProperty("transform");
+      }
+      window.addEventListener("resize", resetPosition);
+      for (const link of links) {
+        let drag = null;
+        let moved = false;
+        link.addEventListener("pointerdown", event => {
+          moved = false;
+          if (!mobile.matches || !event.isPrimary || event.button !== 0) return;
+          const rect = link.getBoundingClientRect();
+          const matrix = new DOMMatrixReadOnly(getComputedStyle(link).transform === "none"
+            ? undefined : getComputedStyle(link).transform);
+          drag = {id:event.pointerId, x:event.clientX, y:event.clientY, rect,
+            left:matrix.m41, top:matrix.m42,
+            minY:document.querySelector(".promo-strip")?.getBoundingClientRect().bottom || 0};
+          link.setPointerCapture(event.pointerId);
+        });
+        link.addEventListener("pointermove", event => {
+          if (drag?.id !== event.pointerId) return;
+          const dx = event.clientX - drag.x;
+          const dy = event.clientY - drag.y;
+          if (!moved && Math.hypot(dx,dy) < 7) return;
+          moved = true;
+          const x = drag.left + Math.max(-drag.rect.left, Math.min(dx,innerWidth-drag.rect.right));
+          const y = drag.top + Math.max(drag.minY-drag.rect.top, Math.min(dy,innerHeight-drag.rect.bottom));
+          link.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+        });
+        link.addEventListener("lostpointercapture", () => { drag = null; });
+        link.addEventListener("click", event => {
+          if (moved && event.detail) event.preventDefault();
+        });
+      }
       function switchLighter(step) {
+        resetPosition();
         slides[active].classList.remove("selected");
         active = (active + step + slides.length) % slides.length;
         slides[active].classList.add("selected");
