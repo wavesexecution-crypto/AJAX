@@ -322,7 +322,6 @@ html:has(.catalog[open]) {overflow:hidden}
 @media(max-width:840px){
   .stock-card {border-radius:19px}
 
-  .stock-footer svg {width:16px;height:16px}
   .heart svg {width:17px}
 
 }

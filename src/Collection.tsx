@@ -221,9 +221,6 @@ function ProductCard({product, saved, onSave, onOpen, onRemove}: CardProps) {
             <div className="angle-track" aria-label={photos.length+" photos"}>
               {photos.map((id,i) => <i key={id} className={i===angle?"current":""}/>)}
             </div>}
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <path d="M5 19 19 5M5 5h14v14"/>
-          </svg>
         </div>
       </a>
       <button className="heart" aria-label={"Save "+name} aria-pressed={saved} onClick={onSave}>
