@@ -62,7 +62,8 @@
           display:grid;place-items:center;isolation:isolate;
         }
         /* Stack rotations over a single persistent platform. */
-        .lighter-display {grid-area:1 / 1;width:min(96vw,54dvh);isolation:auto}
+        .lighter-display {grid-area:1 / 1;width:min(96vw,54dvh);isolation:auto;pointer-events:none}
+        .lighter-link {pointer-events:auto}
         .lighter-display:not(:first-child) .chrome-base,
         .lighter-display:not(.selected) .lighter-link {display:none}
         .switch-lighter {
