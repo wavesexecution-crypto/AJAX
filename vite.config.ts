@@ -3,21 +3,6 @@ import { defineConfig, type Plugin } from 'vite'
 import { existsSync } from 'node:fs'
 import path from 'path'
 
-/**
- * Link previews (WhatsApp, LinkedIn) need a full image address. Vercel
- * provides the live domain during its builds; set SITE_URL to override
- * it or when building anywhere else.
- */
-function sharingImageUrl(): Plugin {
-  const host = process.env.SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL
-  const origin = host && (/^https?:/.test(host) ? host : `https://${host}`).replace(/\/+$/, '')
-  return {
-    name: 'sharing-image-url',
-    transformIndexHtml: (html) =>
-      origin ? html.replace('content="/og-image.jpg"', `content="${origin}/og-image.jpg"`) : html,
-  }
-}
-
 /** Runs the services in api/ in the local preview, saving practice bookings to a folder here. */
 function servicesPreview(): Plugin {
   return {
@@ -60,7 +45,7 @@ export default defineConfig(({ command }) => ({
   // Iris only appears once its key is in place, so visitors never meet a chat that can't answer.
   // Only yes or no reaches the website, never the key.
   define: { __IRIS_READY__: JSON.stringify(command === 'serve' || Boolean(process.env.IRIS_API_KEY)) },
-  plugins: [react(), sharingImageUrl(), servicesPreview()],
+  plugins: [react(), servicesPreview()],
   // Two pages: the company site, and the products at seai.store.
   build: { rollupOptions: { input: ["index.html", "store.html"] } },
   resolve: {

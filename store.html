@@ -4,15 +4,15 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="canonical" href="https://seai.store/" />
+    <!-- On purpose: anyone searching for Seai should land on the company site, which links here. -->
+    <link rel="canonical" href="https://seai.world/" />
     <title>Seai. - Products</title>
     <meta name="description" content="Your operations are our products. Tell Iris about your business, answer three questions, and meet the products designed for it." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Seai." />
     <meta property="og:title" content="Seai. - Products" />
     <meta property="og:description" content="Your operations are our products. Tell Iris about your business, answer three questions, and meet the products designed for it." />
-    <!-- vite.config.ts adds the site address here at build time. -->
-    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image" content="https://seai.world/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Seai. Your operations are our products." />
@@ -20,6 +20,7 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript><p>Products designed for your business by <a href="https://seai.world/">Seai</a>.</p></noscript>
     <script type="module" src="/src/store.tsx"></script>
   </body>
 </html>

@@ -1,6 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["bom1"],
+  "headers": [
+    {
+      "source": "/((?!assets/|robots\\.txt|sitemap\\.xml|favicon\\.svg|og-image\\.jpg).+)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ],
   "redirects": [
     { "source": "/contact", "destination": "/", "permanent": false },
     { "source": "/contact.html", "destination": "/", "permanent": false },
