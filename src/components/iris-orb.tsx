@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
 import { prepareIris } from "@/lib/iris-metal"
+import { createPacer } from "@/lib/living-metal"
 import { calm } from "@/lib/popup-motion"
 
 export type Mood = "resting" | "thinking" | "making" | "done"
@@ -44,32 +45,24 @@ export function IrisOrb({ mood, ripple }: IrisOrbProps) {
     let speed = 0
     let size = { width: 0, height: 0 }
     let resized = true
-    // Slower graphics get a softer picture rather than a jerky one.
-    let quality = 1
-    let frames = 0
-    let spent = 0
+    // Slower graphics get a lighter picture rather than a jerky one.
+    const pacer = createPacer()
+    let level = 0
 
     const render = (now: number) => {
       frame = requestAnimationFrame(render)
-      const step = Math.min(now - last, 50) / 1000
+      const gap = now - last
+      const step = Math.min(gap, 50) / 1000
       last = now
       // Under another popup there is nothing to see, so hold still.
       if (document.querySelectorAll("dialog[open]").length > 1) return
-      spent += step
-      if (++frames === 40) {
-        if (spent / frames > 0.026 && quality > 0.5) {
-          quality *= 0.8
-          resized = true
-        }
-        frames = spent = 0
-      }
       time += step * pace
-      if (resized) {
-        size = { width: holder.clientWidth, height: holder.clientHeight }
-        const budget = Math.sqrt(1_300_000 / Math.max(1, size.width * size.height))
-        metal.resize(size.width, size.height, Math.min(window.devicePixelRatio || 1, 2, budget) * quality)
-        resized = false
+      const wanted = pacer(gap)
+      if (wanted !== level) {
+        level = wanted
+        resized = true
       }
+      if (resized) size = { width: holder.clientWidth, height: holder.clientHeight }
       kick.current *= Math.exp(-step * 3.2)
       const { mood: now_, since } = moodRef.current
       const target = STAGE[now_](((now - since) / 1000) * pace) - 0.42 * kick.current
@@ -81,11 +74,16 @@ export function IrisOrb({ mood, ripple }: IrisOrbProps) {
       const side = beside.matches
       // The rings reach further than the orb, so it steps back to make room.
       const room = 1 - 0.2 * Math.max(0, stage - 2)
+      const center = side ? { x: width * 0.775, y: height * 0.5 } : { x: width * 0.5, y: Math.max(64 + height * 0.09, height * 0.18) }
+      const unit = side ? Math.min(width * 0.1, height * 0.19) : Math.min(width * 0.15, height * 0.055)
+      // Placing wipes the drawing, so it happens only right before the next one.
+      if (resized) metal.place({ width, height, center, reach: unit * 2.2, level })
+      resized = false
       metal.draw({
         stage,
         time,
-        center: side ? { x: width * 0.775, y: height * 0.5 } : { x: width * 0.5, y: Math.max(64 + height * 0.09, height * 0.18) },
-        unit: room * (side ? Math.min(width * 0.1, height * 0.19) : Math.min(width * 0.15, height * 0.055)),
+        center,
+        unit: room * unit,
         lean: { x: 0, y: 0 },
         touch: { x: 0, y: 0, force: 0 },
       })

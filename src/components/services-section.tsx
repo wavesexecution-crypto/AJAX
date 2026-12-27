@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { SERVICES } from "@/data/services"
 import { useContactPopup } from "@/lib/contact-popup"
-import { createLivingMetal, type LivingMetal } from "@/lib/living-metal"
+import { createLivingMetal, createPacer, type LivingMetal } from "@/lib/living-metal"
 import { cn } from "@/lib/utils"
 
 const PROMISE = "We plan the system, design it properly, then make it run itself."
@@ -46,13 +46,12 @@ export function ServicesSection() {
     let time = 20
     let shown = -1
     let size = { width: 0, height: 0 }
-    // Drawn a little softer on machines that can't keep up.
-    let quality = 1
-    let pace = 0
-    let counted = 0
-    let before = 0
-    let settled = false
+    // A lighter picture on machines that can't keep up.
+    const pacer = createPacer()
+    let level = 0
     let resized = true
+    /** Where the canvas was last placed. */
+    let placed = ""
     const aim = { x: 0, y: 0, force: 0 }
     const pointer = { x: 0, y: 0, force: 0 }
 
@@ -61,18 +60,9 @@ export function ServicesSection() {
       return clamp(-track.getBoundingClientRect().top / travel) * (STOPS - 1)
     }
 
-    const fit = () => {
-      size = { width: stage.clientWidth, height: stage.clientHeight }
-      const density = Math.min(window.devicePixelRatio || 1, 2)
-      const budget = Math.sqrt(1_500_000 / Math.max(1, size.width * size.height))
-      metal?.resize(size.width, size.height, Math.min(density, budget) * quality)
-    }
-
     const render = (now: number) => {
       frame = requestAnimationFrame(render)
-      // Resizing wipes the drawing, so it happens only right before the next one.
-      if (resized) fit()
-      resized = false
+      if (resized) size = { width: stage.clientWidth, height: stage.clientHeight }
       const gap = now - last
       last = now
       const step = Math.min(gap, 50) / 1000
@@ -101,6 +91,12 @@ export function ServicesSection() {
       const floor = Math.min(...words.current.map((element) => element?.offsetTop ?? height))
       const unit = side ? Math.min(width * 0.115, height * 0.2) : Math.min(width * 0.2, (floor - roof) / 4.4)
       const center = side ? { x: width * 0.735, y: height * 0.52 } : { x: width * 0.5, y: (floor + roof) / 2 }
+      level = pacer(gap)
+      // Placing wipes the drawing, so it happens only right before the next one, and only when something moved.
+      const spot = [width, height, center.x, center.y, unit, level].join()
+      if (resized || spot !== placed) metal?.place({ width, height, center, reach: unit * 3.1, level })
+      resized = false
+      placed = spot
       metal?.draw({
         stage: shown,
         time,
@@ -109,22 +105,6 @@ export function ServicesSection() {
         lean: { x: pointer.x * 2 - 1, y: pointer.y * 2 - 1 },
         touch: { x: (pointer.x * width - center.x) / unit, y: (center.y - pointer.y * height) / unit, force: pointer.force },
       })
-
-      // Every 45 frames, see whether a softer drawing would help, and take it back if it did not.
-      if (settled || gap > 200) return
-      pace += gap
-      if (++counted < 45) return
-      const average = pace / counted
-      pace = counted = 0
-      if (before && average > before * 0.88) {
-        quality /= 0.8
-        settled = true
-        resized = true
-      } else if (average > 26 && quality > 0.6) {
-        before = average
-        quality *= 0.8
-        resized = true
-      } else before = 0
     }
 
     const stop = () => {
@@ -139,7 +119,6 @@ export function ServicesSection() {
     const start = () => {
       if (metal) return
       canvas = document.createElement("canvas")
-      canvas.className = "size-full"
       canvas.addEventListener("webglcontextlost", (event) => event.preventDefault())
       metal = createLivingMetal(canvas)
       if (!metal) {
@@ -149,7 +128,6 @@ export function ServicesSection() {
       }
       holder.append(canvas)
       resized = true
-      pace = counted = before = 0
       last = performance.now()
       frame = requestAnimationFrame(render)
     }
