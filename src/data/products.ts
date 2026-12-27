@@ -1,8 +1,8 @@
 /**
- * Product content for the SEAI site.
+ * Product content for seai.store.
  *
  * This module is the single source of truth for:
- *   - the product names listed in the Products section on the home page
+ *   - the product names listed in the Products section of seai.store
  *   - the dedicated detail page (route `#/products/<slug>`) behind each
  *     product's "Explore" link
  *

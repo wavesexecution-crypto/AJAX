@@ -16,6 +16,7 @@
     "@radix-ui/react-slot": "^1.5.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@vercel/blob": "^3.0.1",
+    "@vercel/functions": "^4.0.8",
     "autoprefixer": "^10.7.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

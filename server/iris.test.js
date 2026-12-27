@@ -54,7 +54,7 @@ test('Iris knows exactly what the website says', () => {
 })
 
 test('the retired sales line stays gone', async () => {
-  for (const file of ['server/iris-knowledge.js', 'index.html', 'src/data/products.ts', 'src/data/services.ts', 'src/App.tsx']) {
+  for (const file of ['server/iris-knowledge.js', 'index.html', 'store.html', 'src/data/products.ts', 'src/data/services.ts', 'src/App.tsx', 'src/StoreApp.tsx', 'src/components/products-section.tsx']) {
     assert.doesNotMatch(await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), /\bleads?\b|24\/7/i, file)
   }
 })

@@ -15,7 +15,7 @@ PRODUCTS
 - Seai WhatsApp: the product built around WhatsApp.
 - Seai Voice: the product built around voice.
 - Seai Custom: an automation system built as a custom engagement.
-More on each is in the Products section of this website.
+More on each, with examples, is on seai.store.
 
 HOW A PROJECT STARTS
 1. Book a call. Tell us what your team does today and what slows it down.
@@ -32,7 +32,7 @@ AMPL Capital is a financial services company working across India and the UK. Se
 - Compliance dashboard: tracks their yearly regulatory filings, so an administrator sees what is late, underway or still needs a date. Ready for pilot.
 - Benpose dashboard: replaces their weekly shareholder workbook without losing the groups the team built. Live.
 Seai never puts its own logo on what it builds for a client. The product is the branding.
-Full write-ups are in the Case Study section of this website.
+Full write-ups are in the Case Study section of seai.world.
 
 CONTACT
 Amey makes the booked calls. Phone: +91 91671 50607.

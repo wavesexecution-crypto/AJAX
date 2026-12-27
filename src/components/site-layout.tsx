@@ -6,6 +6,7 @@ import { LiquidMetalBorder } from "@/components/ui/liquid-metal-border"
 import Velaris from "@/components/ui/velaris"
 import { WordmarkFooter } from "@/components/ui/wordmark-footer"
 import { useContactPopup } from "@/lib/contact-popup"
+import { sectionHref } from "@/lib/sites"
 import { cn } from "@/lib/utils"
 
 const MONO_COLORS = ["#1a1a1a", "#4d4d4d", "#8f8f8f", "#c9c9c9"]
@@ -56,7 +57,7 @@ function NavButton({ light, onClick, children }: { light: boolean; onClick: () =
 }
 
 interface SiteNavProps {
-  /** Navigate to a home-page section (scrolls there, leaving any detail page). */
+  /** Go to a section, on this site or the other one. */
   onSection: (id: string) => void
 }
 
@@ -120,7 +121,7 @@ export function SiteNav({ onSection }: SiteNavProps) {
     {/* The blur comes off while the menu shows, so its drops stay sharp behind the navbar. */}
     <nav ref={navRef} className={cn("fixed top-0 left-0 right-0 z-50 flex h-16 items-center justify-between px-6", !menuShown && "backdrop-blur-xl", light && "border-b border-ampl-line bg-white/90")}>
       <a
-        href="#hero"
+        href={sectionHref("hero")}
         className={cn("flex items-center gap-2 font-serif text-[32px] font-light tracking-tight", light ? "text-ampl-deep" : "text-white")}
         onClick={(e) => { e.preventDefault(); goTo("hero") }}
       >
@@ -181,9 +182,9 @@ export function SiteFooter() {
         {
           title: "Navigate",
           links: [
-            { label: "Home", href: "#hero" },
-            { label: "Products", href: "#products" },
-            { label: "Services", href: "#services" },
+            { label: "Home", href: sectionHref("hero") },
+            { label: "Products", href: sectionHref("products") },
+            { label: "Services", href: sectionHref("services") },
           ],
         },
         {

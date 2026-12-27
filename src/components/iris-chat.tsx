@@ -107,7 +107,7 @@ function ChatWindow({ messages, setMessages, onClose }: ChatWindowProps) {
               </div>
             )}
             {messages.map((message) => (
-              <div key={message.id} className={cn("iris-message", message.role === "user" ? "origin-bottom-right ml-auto w-fit max-w-[85%] rounded-[20px] bg-white px-4 py-2.5 text-black" : "origin-bottom-left text-white/85")}>
+              <div key={message.id} className={cn("rise-in", message.role === "user" ? "origin-bottom-right ml-auto w-fit max-w-[85%] rounded-[20px] bg-white px-4 py-2.5 text-black" : "origin-bottom-left text-white/85")}>
                 <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{message.text}</p>
                 {!!message.slots?.length && (
                   <div className="mt-3">

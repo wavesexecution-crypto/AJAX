@@ -5,8 +5,6 @@ import { SiteBackground, SiteFooter, SiteNav } from "@/components/site-layout"
 import { useContactPopup } from "@/lib/contact-popup"
 import { PRODUCTS, productPath, type Product } from "@/data/products"
 
-const HOME_TITLE = "Seai. - Automation service business"
-
 interface ProductDetailProps {
   product: Product
   /** Navigate to a home-page section (scrolls there, leaving this page). */
@@ -64,9 +62,10 @@ function ListBox({ title, items }: { title: string; items: string[] }) {
 export default function ProductDetail({ product, onSection }: ProductDetailProps) {
   const openContact = useContactPopup()
   useEffect(() => {
+    const before = document.title
     document.title = `${product.name} — Seai.`
     return () => {
-      document.title = HOME_TITLE
+      document.title = before
     }
   }, [product.name])
 

@@ -1,32 +1,24 @@
 import { useEffect, useState } from "react"
-import { LiquidMetalBorder } from "@/components/ui/liquid-metal-border"
-import { LiquidMetalButton } from "@/components/ui/liquid-metal-button"
 import { CaseStudySection } from "@/components/case-study-section"
 import { ProcessSection } from "@/components/process-section"
 import { ServicesSection } from "@/components/services-section"
 import { SiteBackground, SiteFooter, SiteNav } from "@/components/site-layout"
 import { COMPLIANCE_PATH, REGISTER_PATH } from "@/data/case-studies"
-import { getProduct, type Product } from "@/data/products"
-import { useContactPopup } from "@/lib/contact-popup"
+import { sectionHref, STORE_URL } from "@/lib/sites"
 import ComplianceCaseStudy from "@/pages/ComplianceCaseStudy"
-import ProductDetail from "@/pages/ProductDetail"
 import ShareRegisterCaseStudy from "@/pages/ShareRegisterCaseStudy"
 
 /**
  * Routing: the site is a single-page app with hash navigation
- * (`#hero`, `#products`, …). Detail pages use hash routes
- * (`#/products/<slug>`, `#/case-studies/<slug>`) so deep links work on any static
+ * (`#hero`, `#services`, …). Detail pages use hash routes
+ * (`#/case-studies/<slug>`) so deep links work on any static
  * host with no server rewrites. Any other hash renders the home page
- * and scrolls to the matching section.
+ * and scrolls to the matching section. Products live on seai.store
+ * (StoreApp.tsx).
  */
-type Route = { type: "home" } | { type: "product"; product: Product } | { type: "share-register" } | { type: "compliance" }
+type Route = { type: "home" } | { type: "share-register" } | { type: "compliance" }
 
 function parseRoute(hash: string): Route {
-  const match = hash.match(/^#\/products\/([a-z0-9-]+)\/?$/)
-  if (match) {
-    const product = getProduct(match[1])
-    if (product) return { type: "product", product }
-  }
   const path = hash.replace(/\/$/, "")
   if (path === REGISTER_PATH) return { type: "share-register" }
   if (path === COMPLIANCE_PATH) return { type: "compliance" }
@@ -34,7 +26,6 @@ function parseRoute(hash: string): Route {
 }
 
 export default function App() {
-  const openContact = useContactPopup()
   const [hash, setHash] = useState(() => window.location.hash)
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash))
 
@@ -52,8 +43,13 @@ export default function App() {
     if (el) el.scrollIntoView({ behavior: "smooth" })
   }
 
+  // Product links from before they moved to seai.store.
+  useEffect(() => {
+    if (/^#\/?products/.test(hash)) window.location.replace(STORE_URL + (hash.startsWith("#/") ? hash : ""))
+  }, [hash])
+
   // Coming from a detail page: start at the top. Back on the home
-  // page with a section hash (e.g. "#products"): scroll to it.
+  // page with a section hash (e.g. "#services"): scroll to it.
   useEffect(() => {
     if (route.type !== "home") {
       window.scrollTo(0, 0)
@@ -66,15 +62,13 @@ export default function App() {
   // Home-page section navigation: scroll in place on the home page,
   // or go back home first when coming from a detail page.
   const goSection = (id: string) => {
-    if (route.type !== "home") {
+    if (id === "products") {
+      window.location.assign(sectionHref(id))
+    } else if (route.type !== "home") {
       window.location.hash = id
     } else {
       scrollTo(id)
     }
-  }
-
-  if (route.type === "product") {
-    return <ProductDetail product={route.product} onSection={goSection} />
   }
 
   if (route.type === "share-register") {
@@ -126,32 +120,11 @@ export default function App() {
           </div>
         </section>
 
-        {/* Divider line between hero and products */}
+        {/* Divider line between hero and services */}
         <div className="relative -mt-[1px]">
           <div className="mx-auto max-w-[1400px] h-[1px] bg-white/20" />
         </div>
 
-        {/* Products */}
-        <section id="products" className="relative min-h-[60vh] pt-24 px-6">
-          <div className="mx-auto max-w-7xl">
-            <h2 className="text-3xl font-serif font-light text-white mb-8">Products</h2>
-            {/* Call to action box */}
-            <div className="relative">
-              <LiquidMetalBorder className="rounded-[32px]" thickness={2}>
-                <div className="flex h-[420px] w-full flex-col items-center justify-center rounded-[32px] bg-black/30 px-8 text-center shadow-2xl backdrop-blur-2xl lg:h-[500px]">
-                  <p className="max-w-4xl text-balance text-[clamp(36px,6vw,76px)] font-serif font-light leading-[1.1] tracking-tight text-white">
-                    Your operations are our products.
-                  </p>
-                  <p className="mt-6 text-[18px] text-white/60 lg:text-[20px]">Get started now.</p>
-                </div>
-              </LiquidMetalBorder>
-              {/* Liquid metal button sits on the box border */}
-              <div className="absolute -bottom-[23px] left-1/2 z-20 -translate-x-1/2">
-                <LiquidMetalButton label="Get Started" onClick={openContact} />
-              </div>
-            </div>
-          </div>
-        </section>
         <ServicesSection />
         <ProcessSection />
         <CaseStudySection />

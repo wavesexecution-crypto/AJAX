@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Room to put words beside a picture: computers, and phones held sideways. */
+@custom-variant beside {
+  @media (min-width: 64rem), (min-width: 40rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+
 @theme {
   /* Black & white dominant palette */
   --bg-white: #ffffff;
@@ -139,15 +146,23 @@
   }
 }
 
-/* New chat messages rise into place. */
+/* New messages rise into place, in the chat and the product examples. */
 @media (prefers-reduced-motion: no-preference) {
-  .iris-message {
-    animation: iris-message 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  .rise-in {
+    animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .voice-bar {
+    animation: voice-bar 0.7s ease-in-out infinite alternate;
   }
 }
-@keyframes iris-message {
+@keyframes rise-in {
   from {
     opacity: 0;
     transform: translateY(14px) scale(0.96);
+  }
+}
+@keyframes voice-bar {
+  from {
+    transform: scaleY(0.35);
   }
 }

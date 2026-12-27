@@ -18,9 +18,9 @@ function springCurve() {
   const curve = `linear(${points.join(",")})`
   return CSS.supports("transition-timing-function", curve) ? curve : "cubic-bezier(.22,1,.36,1)"
 }
-const SPRING = springCurve()
+export const SPRING = springCurve()
 
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+export const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 // Remembers what was pressed last, so a popup can grow out of it. Safari
 // doesn't focus buttons on click, so focus alone can't tell us.

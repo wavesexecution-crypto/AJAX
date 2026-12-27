@@ -61,6 +61,8 @@ export default defineConfig(({ command }) => ({
   // Only yes or no reaches the website, never the key.
   define: { __IRIS_READY__: JSON.stringify(command === 'serve' || Boolean(process.env.IRIS_API_KEY)) },
   plugins: [react(), sharingImageUrl(), servicesPreview()],
+  // Two pages: the company site, and the products at seai.store.
+  build: { rollupOptions: { input: ["index.html", "store.html"] } },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

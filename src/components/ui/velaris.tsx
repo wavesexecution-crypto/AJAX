@@ -182,6 +182,9 @@ const Velaris = ({
 
     let raf: number;
     const render = (t: number) => {
+      raf = requestAnimationFrame(render);
+      // Rests while the Services scene covers it.
+      if (document.documentElement.hasAttribute("data-backdrop-covered")) return;
       gl.uniform2f(locs.res, canvas.width, canvas.height);
       gl.uniform1f(locs.time, t * 0.001 * speed);
       gl.uniform1f(locs.grain, grain);
@@ -191,7 +194,6 @@ const Velaris = ({
       gl.uniform3fv(locs.colors, flat);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      raf = requestAnimationFrame(render);
     };
 
     raf = requestAnimationFrame(render);
