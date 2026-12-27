@@ -49,8 +49,6 @@ function foldedFrame(dialog: HTMLElement, opener: Element | null): Keyframe {
   }
 }
 
-const OPEN_FRAME = { transform: "translate(0px, 0px) scale(1)", clipPath: "inset(0px 0px 0px 0px round 32px)" }
-
 /** Fades the dimmed page behind. Older browsers without support simply skip the fade. */
 function fadeBackdrop(dialog: HTMLElement, frames: Keyframe[], duration: number) {
   try {
@@ -60,12 +58,15 @@ function fadeBackdrop(dialog: HTMLElement, frames: Keyframe[], duration: number)
   }
 }
 
+/** The popup fully open. `corner` matches its own rounding, so nothing jumps when the motion ends. */
+const openFrame = (corner: number) => ({ transform: "translate(0px, 0px) scale(1)", clipPath: `inset(0px 0px 0px 0px round ${corner}px)` })
+
 /**
  * Opens `dialogRef` as a modal that springs out of the button that was
  * pressed, and returns a `close` that folds it back in before `onClosed`.
  * Closing part-way through opening carries on from wherever it is.
  */
-export function usePopupMotion(dialogRef: RefObject<HTMLDialogElement | null>, panelRef: RefObject<HTMLElement | null>, onClosed: () => void) {
+export function usePopupMotion(dialogRef: RefObject<HTMLDialogElement | null>, panelRef: RefObject<HTMLElement | null>, onClosed: () => void, corner = 32) {
   const opener = useRef<Element | null>(null)
   const running = useRef<Animation[]>([])
   const closing = useRef(false)
@@ -86,7 +87,7 @@ export function usePopupMotion(dialogRef: RefObject<HTMLDialogElement | null>, p
     const opening = simple
       ? [dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 })]
       : [
-          dialog.animate([{ ...foldedFrame(dialog, opener.current), transformOrigin: "0 0" }, { ...OPEN_FRAME, transformOrigin: "0 0" }], { duration: OPEN_MS, easing: SPRING }),
+          dialog.animate([{ ...foldedFrame(dialog, opener.current), transformOrigin: "0 0" }, { ...openFrame(corner), transformOrigin: "0 0" }], { duration: OPEN_MS, easing: SPRING }),
           // The shell appears at once and its contents follow, so text never shows squeezed.
           dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, easing: "ease-out" }),
           ...Array.from(panel.children, (child) => child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 1 }], { duration: 380, easing: "ease-out" })),
@@ -100,7 +101,7 @@ export function usePopupMotion(dialogRef: RefObject<HTMLDialogElement | null>, p
       document.documentElement.style.overflow = previousOverflow
       dialog.close()
     }
-  }, [dialogRef, panelRef])
+  }, [dialogRef, panelRef, corner])
 
   return useCallback(() => {
     const dialog = dialogRef.current
@@ -111,8 +112,8 @@ export function usePopupMotion(dialogRef: RefObject<HTMLDialogElement | null>, p
 
     const now = getComputedStyle(dialog)
     const from: Keyframe = {
-      transform: now.transform === "none" ? OPEN_FRAME.transform : now.transform,
-      clipPath: now.clipPath === "none" ? OPEN_FRAME.clipPath : now.clipPath,
+      transform: now.transform === "none" ? openFrame(corner).transform : now.transform,
+      clipPath: now.clipPath === "none" ? openFrame(corner).clipPath : now.clipPath,
       transformOrigin: "0 0",
     }
     const opacity = now.opacity
@@ -137,7 +138,7 @@ export function usePopupMotion(dialogRef: RefObject<HTMLDialogElement | null>, p
     const backdrop = fadeBackdrop(dialog, [{ opacity: dim || 1 }, { opacity: 0 }], CLOSE_MS)
     if (backdrop) running.current.push(backdrop)
     fold.onfinish = onClosed
-  }, [dialogRef, panelRef, onClosed])
+  }, [dialogRef, panelRef, onClosed, corner])
 }
 
 /** Glides the popup to its new size whenever `step` changes, instead of jumping, and eases in what's new. */

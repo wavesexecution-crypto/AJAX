@@ -1,32 +1,18 @@
 import { bookingStore } from '../server/booking-store.js'
 import { KNOWLEDGE } from '../server/iris-knowledge.js'
+import { askModel } from '../server/model.js'
 import { possibleSlots } from '../server/schedule.js'
-
-/** Which AI service answers. Both can be changed in the site's settings without touching the code. */
-const API_URL = 'https://integrate.api.nvidia.com/v1'
-const MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b'
+import { visitorLimit } from '../server/visitor-limit.js'
 
 const MAX_BODY = 2_500_000
 const MAX_MESSAGES = 24
 const MAX_TEXT = 1500
 const MAX_TOOL_ROUNDS = 3
-const TIMEOUT = 25_000
 
-/** Messages allowed per visitor. Counted in each running copy of this service, so it slows abuse rather than sealing it off. */
-const LIMIT = { messages: 20, minutes: 10 }
-const recent = new Map()
+const overLimit = visitorLimit({ requests: 20, minutes: 10 })
 
 const reply = (body, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
-
-function overLimit(visitor) {
-  const since = Date.now() - LIMIT.minutes * 60_000
-  for (const [key, times] of recent) if (times.at(-1) < since) recent.delete(key)
-  const times = (recent.get(visitor) ?? []).filter((time) => time > since)
-  if (times.length >= LIMIT.messages) return true
-  recent.set(visitor, [...times, Date.now()])
-  return false
-}
 
 function validZone(zone) {
   try {
@@ -107,27 +93,6 @@ async function openTimes(day, zone) {
   }
 }
 
-async function askModel(messages, env) {
-  const response = await fetch(`${env.IRIS_API_URL}/chat/completions`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${env.IRIS_API_KEY}`, 'content-type': 'application/json' },
-    signal: AbortSignal.timeout(TIMEOUT),
-    body: JSON.stringify({
-      model: env.IRIS_MODEL,
-      messages,
-      tools: TOOLS,
-      max_tokens: 400,
-      temperature: 0.3,
-      // NVIDIA's switch for answering straight away instead of thinking at length first.
-      ...(new URL(env.IRIS_API_URL).hostname.endsWith('.nvidia.com') && { chat_template_kwargs: { enable_thinking: false } }),
-    }),
-  })
-  if (!response.ok) throw new Error(`Model replied ${response.status}: ${(await response.text()).slice(0, 300)}`)
-  const message = (await response.json()).choices?.[0]?.message
-  if (!message) throw new Error('Model sent no message')
-  return message
-}
-
 export async function POST(request) {
   if (!request.headers.get('content-type')?.startsWith('application/json')) return reply({ error: 'Send JSON.' }, 415)
   let input
@@ -144,19 +109,13 @@ export async function POST(request) {
     return reply({ error: 'That’s a lot of messages. Wait a few minutes, or book a call.' }, 429)
   }
 
-  const env = {
-    IRIS_API_KEY: process.env.IRIS_API_KEY,
-    IRIS_API_URL: process.env.IRIS_API_URL || API_URL,
-    IRIS_MODEL: process.env.IRIS_MODEL || MODEL,
-  }
   const hasPicture = Array.isArray(visitorMessages.at(-1).content)
   try {
-    if (!env.IRIS_API_KEY) throw new Error('Iris is not connected to a model')
     const zone = validZone(input.timeZone)
     const messages = [{ role: 'system', content: systemPrompt(zone) }, ...visitorMessages]
     let slots = []
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-      const message = await askModel(messages, env)
+      const message = await askModel(messages, { tools: TOOLS })
       if (!message.tool_calls?.length) {
         const text = (message.content ?? '').replaceAll('**', '').trim()
         if (!text) throw new Error('Model sent an empty reply')

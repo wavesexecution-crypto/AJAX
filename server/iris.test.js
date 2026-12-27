@@ -47,14 +47,14 @@ const JPEG = 'data:image/jpeg;base64,AAAA'
 
 test('Iris knows exactly what the website says', () => {
   for (const { name, description } of SERVICES) assert.ok(KNOWLEDGE.includes(`${name}: ${description}`), name)
-  for (const name of ['Seai WhatsApp', 'Seai Voice', 'Seai Custom']) assert.ok(KNOWLEDGE.includes(name), name)
+  assert.doesNotMatch(KNOWLEDGE, /Seai (WhatsApp|Voice|Custom)/)
   for (const { title, text } of STEPS) assert.ok(KNOWLEDGE.includes(`${title}. ${text}`), title)
   for (const { share } of PAYMENTS) assert.ok(KNOWLEDGE.includes(`${share}% is paid`))
   assert.ok(KNOWLEDGE.includes(CONTACT.phone))
 })
 
 test('the retired sales line stays gone', async () => {
-  for (const file of ['server/iris-knowledge.js', 'index.html', 'store.html', 'src/data/products.ts', 'src/data/services.ts', 'src/App.tsx', 'src/StoreApp.tsx', 'src/components/products-section.tsx']) {
+  for (const file of ['server/iris-knowledge.js', 'index.html', 'store.html', 'src/data/services.ts', 'src/App.tsx', 'src/StoreApp.tsx', 'src/components/studio-dialog.tsx']) {
     assert.doesNotMatch(await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), /\bleads?\b|24\/7/i, file)
   }
 })

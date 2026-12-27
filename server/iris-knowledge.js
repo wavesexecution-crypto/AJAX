@@ -12,10 +12,8 @@ SERVICES
 - System automation: We make the system handle the repetitive steps itself, so your team only does what needs a person.
 
 PRODUCTS
-- Seai WhatsApp: the product built around WhatsApp.
-- Seai Voice: the product built around voice.
-- Seai Custom: an automation system built as a custom engagement.
-More on each, with examples, is on seai.store.
+Seai has no fixed list of products. They are designed for each business.
+On seai.store, press Get Started: say what the business is, answer three questions, and three products are designed and named for it on the spot. They get built after a call, an audit and a quotation.
 
 HOW A PROJECT STARTS
 1. Book a call. Tell us what your team does today and what slows it down.

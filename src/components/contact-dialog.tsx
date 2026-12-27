@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils"
 interface ContactDialogProps {
   /** A time already picked elsewhere, such as in the chat. */
   initialSlot: string | null
+  /** A note already written for them, such as what Iris designed. */
+  initialNote: string
   onClose: () => void
 }
 
@@ -22,13 +24,13 @@ const PRIMARY = "h-12 cursor-pointer rounded-full bg-white px-6 text-[15px] font
  * is visible. The native modal dialog handles focus trapping, Escape and
  * returning focus to the opener.
  */
-export function ContactDialog({ initialSlot, onClose }: ContactDialogProps) {
+export function ContactDialog({ initialSlot, initialNote, onClose }: ContactDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const [slots, setSlots] = useState<string[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [slot, setSlot] = useState<string | null>(initialSlot)
-  const [details, setDetails] = useState({ name: "", phone: "", note: "", website: "" })
+  const [details, setDetails] = useState({ name: "", phone: "", note: initialNote, website: "" })
   const [error, setError] = useState<{ message: string; field?: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [booked, setBooked] = useState(false)

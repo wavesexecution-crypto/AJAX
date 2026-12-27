@@ -146,13 +146,34 @@
   }
 }
 
-/* New messages rise into place, in the chat and the product examples. */
+/* New messages rise into place. */
 @media (prefers-reduced-motion: no-preference) {
   .rise-in {
     animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-  .voice-bar {
-    animation: voice-bar 0.7s ease-in-out infinite alternate;
+  /* Each step of the product studio settles in line by line. */
+  .studio-step > *,
+  .studio-step > form > * {
+    animation: studio-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .studio-step > form,
+  .studio-step > div:has(> .studio-product) {
+    animation: none;
+  }
+  .studio-step > :nth-child(2),
+  .studio-step > form > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .studio-step > :nth-child(3),
+  .studio-step > form > :nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .studio-step > :nth-child(n + 4),
+  .studio-step > form > :nth-child(n + 4) {
+    animation-delay: 0.24s;
+  }
+  .studio-product {
+    animation: studio-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 }
 @keyframes rise-in {
@@ -161,8 +182,10 @@
     transform: translateY(14px) scale(0.96);
   }
 }
-@keyframes voice-bar {
+@keyframes studio-in {
   from {
-    transform: scaleY(0.35);
+    opacity: 0;
+    transform: translateY(28px);
+    filter: blur(10px);
   }
 }

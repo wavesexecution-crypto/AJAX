@@ -26,7 +26,7 @@ function servicesPreview(): Plugin {
       const secrets = path.resolve(__dirname, '.env.iris.local')
       if (existsSync(secrets)) process.loadEnvFile(secrets)
       process.env.BOOKINGS_FOLDER = path.resolve(__dirname, '.bookings-preview')
-      for (const name of ['bookings', 'iris', 'reminders']) {
+      for (const name of ['bookings', 'iris', 'reminders', 'studio']) {
         server.middlewares.use(`/api/${name}`, async (req, res, next) => {
           try {
             const service = await server.ssrLoadModule(`/api/${name}.js`)
