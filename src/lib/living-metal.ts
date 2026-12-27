@@ -1,3 +1,5 @@
+import { built, inTurn, startProgram } from "@/lib/build-aside"
+
 /**
  * A single body of liquid metal, drawn by marching rays through a distance
  * field. `stage` runs 0–3 and is the only thing the page controls:
@@ -326,33 +328,23 @@ export function createPacer() {
  * the stage. Preparing takes about a second on a first visit, so the browser does
  * it to one side while the page carries on.
  */
-export async function createLivingMetal(canvas: HTMLCanvasElement): Promise<LivingMetal | null> {
+export const createLivingMetal = (canvas: HTMLCanvasElement) => inTurn(() => build(canvas))
+
+async function build(canvas: HTMLCanvasElement): Promise<LivingMetal | null> {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, powerPreference: "high-performance" })
   if (!gl) return null
   canvas.style.position = "absolute"
 
-  const build = (fragment: string) => {
-    const program = gl.createProgram()
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
-      const shader = gl.createShader(type)
-      if (!shader) return null
-      gl.shaderSource(shader, source)
-      gl.compileShader(shader)
-      gl.attachShader(program, shader)
-      gl.deleteShader(shader)
-    }
+  const start = (fragment: string) => {
+    const program = startProgram(gl, VERTEX, fragment)
+    if (!program) return null
     gl.bindAttribLocation(program, 0, "position")
     gl.linkProgram(program)
     return program
   }
   // Both are started before either is waited for, so they can be prepared side by side.
-  const programs = [build(SCOUT), build(FRAGMENT)]
-  // Asking for a result too early would make the whole page wait for it.
-  const aside = gl.getExtension("KHR_parallel_shader_compile")
-  if (aside) {
-    const busy = () => programs.some((program) => program && gl.getProgramParameter(program, aside.COMPLETION_STATUS_KHR) === false)
-    while (busy()) await new Promise((done) => setTimeout(done, 30))
-  }
+  const programs = [start(SCOUT), start(FRAGMENT)]
+  await built(gl, programs)
   const passes: { program: WebGLProgram; at: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> }[] = []
   for (const program of programs) {
     if (!program) return null

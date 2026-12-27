@@ -1,7 +1,7 @@
-import { liquidMetalFragmentShader, ShaderMount } from "@paper-design/shaders";
 import { useEffect, useRef } from "react";
 import type { HTMLAttributes, RefObject } from "react";
 
+import { mountLiquidMetal, type MetalEdge } from "@/lib/liquid-metal";
 import { cn } from "@/lib/utils";
 
 const LIQUID_METAL_UNIFORMS = {
@@ -26,20 +26,9 @@ function useLiquidMetal(
     const el = ref.current;
     if (!el) return;
 
-    let mount: ShaderMount | null = null;
+    let mount: MetalEdge | null = null;
     const start = () => {
-      if (mount) return;
-      try {
-        mount = new ShaderMount(
-          el,
-          liquidMetalFragmentShader,
-          LIQUID_METAL_UNIFORMS,
-          undefined,
-          speed,
-        );
-      } catch (error) {
-        console.error("Liquid metal shader failed:", error);
-      }
+      mount ??= mountLiquidMetal(el, LIQUID_METAL_UNIFORMS, speed);
     };
     const stop = () => {
       mount?.dispose();

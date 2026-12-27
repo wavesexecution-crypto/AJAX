@@ -1,3 +1,4 @@
+import { edgesPlaced } from "@/lib/liquid-metal"
 import { createLivingMetal, type LivingMetal } from "@/lib/living-metal"
 
 interface Ready {
@@ -16,6 +17,8 @@ export async function prepareIris(): Promise<Ready | null> {
 
 async function make(): Promise<Ready | null> {
   const canvas = document.createElement("canvas")
+  // The page comes first; building both at once makes it stutter.
+  await edgesPlaced()
   const metal = await createLivingMetal(canvas)
   if (!metal) return null
   // One tiny unseen frame, so the first real one appears without a pause.

@@ -1,7 +1,8 @@
-import { liquidMetalFragmentShader, ShaderMount } from "@paper-design/shaders";
 import { Sparkles } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+
+import { mountLiquidMetal, type MetalEdge } from "@/lib/liquid-metal";
 
 interface LiquidMetalButtonProps {
   label?: string;
@@ -20,8 +21,7 @@ export function LiquidMetalButton({
     Array<{ x: number; y: number; id: number }>
   >([]);
   const shaderRef = useRef<HTMLDivElement>(null);
-  // biome-ignore lint/suspicious/noExplicitAny: External library without types
-  const shaderMount = useRef<any>(null);
+  const shaderMount = useRef<MetalEdge | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const rippleId = useRef(0);
 
@@ -76,47 +76,29 @@ export function LiquidMetalButton({
       document.head.appendChild(style);
     }
 
-    const loadShader = async () => {
-      try {
-        // static import used above
-
-        if (shaderRef.current) {
-          if (shaderMount.current?.dispose) {
-            shaderMount.current.dispose();
-          }
-
-          shaderMount.current = new ShaderMount(
-            shaderRef.current,
-            liquidMetalFragmentShader,
-            {
-              u_repetition: 4,
-              u_softness: 0.5,
-              u_shiftRed: 0,
-              u_shiftBlue: 0,
-              u_distortion: 0,
-              u_contour: 0,
-              u_angle: 45,
-              u_scale: 8,
-              u_shape: 1,
-              u_offsetX: 0.1,
-              u_offsetY: -0.1,
-            },
-            undefined,
-            0.6,
-          );
-        }
-      } catch (error) {
-        console.error("[v0] Failed to load shader:", error);
-      }
-    };
-
-    loadShader();
+    if (!shaderRef.current) return;
+    const mount = mountLiquidMetal(
+      shaderRef.current,
+      {
+        u_repetition: 4,
+        u_softness: 0.5,
+        u_shiftRed: 0,
+        u_shiftBlue: 0,
+        u_distortion: 0,
+        u_contour: 0,
+        u_angle: 45,
+        u_scale: 8,
+        u_shape: 1,
+        u_offsetX: 0.1,
+        u_offsetY: -0.1,
+      },
+      0.6,
+    );
+    shaderMount.current = mount;
 
     return () => {
-      if (shaderMount.current?.dispose) {
-        shaderMount.current.dispose();
-        shaderMount.current = null;
-      }
+      mount.dispose();
+      shaderMount.current = null;
     };
   }, []);
 

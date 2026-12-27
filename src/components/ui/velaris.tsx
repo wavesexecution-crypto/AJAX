@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { built, inTurn, startProgram } from "@/lib/build-aside";
 import { cn } from "@/lib/utils";
 
 const vertexShaderGLSL = `
@@ -122,84 +123,82 @@ const Velaris = ({
     const container = containerRef.current;
     if (!canvas || !container) return;
 
-    const gl = canvas.getContext("webgl");
-    if (!gl) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
+    const asked = performance.now();
 
-    const createShader = (type: number, src: string) => {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      return s;
-    };
+    inTurn(async () => {
+      const gl = gone ? null : canvas.getContext("webgl");
+      if (!gl) return;
 
-    const program = gl.createProgram()!;
-    gl.attachShader(program, createShader(gl.VERTEX_SHADER, vertexShaderGLSL));
-    gl.attachShader(
-      program,
-      createShader(gl.FRAGMENT_SHADER, fragmentShaderGLSL),
-    );
-    gl.linkProgram(program);
-    gl.useProgram(program);
+      const program = startProgram(gl, vertexShaderGLSL, fragmentShaderGLSL);
+      if (!program) return;
+      gl.linkProgram(program);
+      await built(gl, [program]);
+      if (gone) return;
+      gl.useProgram(program);
 
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-      gl.STATIC_DRAW,
-    );
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+        gl.STATIC_DRAW,
+      );
+      const pos = gl.getAttribLocation(program, "position");
+      gl.enableVertexAttribArray(pos);
+      gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
 
-    const pos = gl.getAttribLocation(program, "position");
-    gl.enableVertexAttribArray(pos);
-    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+      const locs = {
+        res: gl.getUniformLocation(program, "u_resolution"),
+        time: gl.getUniformLocation(program, "u_time"),
+        grain: gl.getUniformLocation(program, "u_grain"),
+        colors: gl.getUniformLocation(program, "u_colors"),
+        bg: gl.getUniformLocation(program, "u_bg"),
+      };
 
-    const locs = {
-      res: gl.getUniformLocation(program, "u_resolution"),
-      time: gl.getUniformLocation(program, "u_time"),
-      grain: gl.getUniformLocation(program, "u_grain"),
-      colors: gl.getUniformLocation(program, "u_colors"),
-      bg: gl.getUniformLocation(program, "u_bg"),
-    };
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio, 2);
+        canvas.width = container.clientWidth * dpr;
+        canvas.height = container.clientHeight * dpr;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      };
+      resize();
 
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio, 2);
-      canvas.width = container.clientWidth * dpr;
-      canvas.height = container.clientHeight * dpr;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-    };
+      let resizeTimeout: ReturnType<typeof setTimeout> | undefined;
+      const ro = new ResizeObserver(() => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(resize, 200);
+      });
+      ro.observe(container);
 
-    let resizeTimeout: ReturnType<typeof setTimeout> | null = null;
-    const debouncedResize = () => {
-      if (resizeTimeout) clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(() => {
-        resize();
-        resizeTimeout = null;
-      }, 200);
-    };
+      let raf = 0;
+      const render = (t: number) => {
+        raf = requestAnimationFrame(render);
+        // Rests while the Services scene covers it.
+        if (document.documentElement.hasAttribute("data-backdrop-covered")) return;
+        gl.uniform2f(locs.res, canvas.width, canvas.height);
+        gl.uniform1f(locs.time, t * 0.001 * speed);
+        gl.uniform1f(locs.grain, grain);
+        gl.uniform3f(locs.bg, ...hexToRgb(bg));
 
-    const ro = new ResizeObserver(debouncedResize);
-    ro.observe(container);
+        const flat = new Float32Array(colors.slice(0, 4).flatMap(hexToRgb));
+        gl.uniform3fv(locs.colors, flat);
 
-    let raf: number;
-    const render = (t: number) => {
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      };
       raf = requestAnimationFrame(render);
-      // Rests while the Services scene covers it.
-      if (document.documentElement.hasAttribute("data-backdrop-covered")) return;
-      gl.uniform2f(locs.res, canvas.width, canvas.height);
-      gl.uniform1f(locs.time, t * 0.001 * speed);
-      gl.uniform1f(locs.grain, grain);
-      gl.uniform3f(locs.bg, ...hexToRgb(bg));
+      if (performance.now() - asked > 150) canvas.animate({ opacity: [0, 1] }, 900);
 
-      const flat = new Float32Array(colors.slice(0, 4).flatMap(hexToRgb));
-      gl.uniform3fv(locs.colors, flat);
+      stop = () => {
+        ro.disconnect();
+        clearTimeout(resizeTimeout);
+        cancelAnimationFrame(raf);
+      };
+    });
 
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    };
-
-    raf = requestAnimationFrame(render);
     return () => {
-      ro.disconnect();
-      cancelAnimationFrame(raf);
+      gone = true;
+      stop?.();
     };
   }, [bg, colors, speed, grain]);
 
