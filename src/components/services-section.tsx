@@ -47,7 +47,7 @@ export function ServicesSection() {
     let shown = -1
     let size = { width: 0, height: 0 }
     // A lighter picture on machines that can't keep up.
-    const pacer = createPacer()
+    let pacer = createPacer()
     let level = 0
     let resized = true
     /** Where the canvas was last placed. */
@@ -117,19 +117,27 @@ export function ServicesSection() {
     }
 
     const start = () => {
-      if (metal) return
-      canvas = document.createElement("canvas")
-      canvas.addEventListener("webglcontextlost", (event) => event.preventDefault())
-      metal = createLivingMetal(canvas)
-      if (!metal) {
-        stop()
-        setPlain(true)
-        return
-      }
-      holder.append(canvas)
-      resized = true
+      if (canvas) return
+      const mine = canvas = document.createElement("canvas")
+      mine.addEventListener("webglcontextlost", (event) => event.preventDefault())
+      // The words follow the scroll from the first moment; the metal joins them when it is ready.
       last = performance.now()
       frame = requestAnimationFrame(render)
+      const asked = last
+      createLivingMetal(mine).then((made) => {
+        // Scrolled away in the meantime.
+        if (canvas !== mine) return made?.dispose()
+        if (!made) {
+          stop()
+          setPlain(true)
+          return
+        }
+        metal = made
+        holder.append(mine)
+        if (performance.now() - asked > 100) mine.animate({ opacity: [0, 1] }, 700)
+        pacer = createPacer()
+        resized = true
+      })
     }
 
     // Browsers allow only a few live drawings per page, so this one exists only near the screen.

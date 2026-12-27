@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { prepareIris } from "@/lib/iris-metal"
-import { createPacer } from "@/lib/living-metal"
+import { createPacer, type LivingMetal } from "@/lib/living-metal"
 import { calm } from "@/lib/popup-motion"
 
 export type Mood = "resting" | "thinking" | "making" | "done"
@@ -32,14 +32,13 @@ export function IrisOrb({ mood, ripple }: IrisOrbProps) {
   useEffect(() => {
     const holder = holderRef.current
     if (!holder) return
-    const ready = prepareIris()
-    if (!ready) return
-    const { canvas, metal } = ready
-    holder.append(canvas)
     const beside = window.matchMedia("(min-width: 64rem), (min-width: 40rem) and (orientation: landscape)")
     const pace = calm() ? 0.45 : 1
+    let canvas: HTMLCanvasElement | null = null
+    let metal: LivingMetal | null = null
+    let closed = false
     let frame = 0
-    let last = performance.now()
+    let last = 0
     let time = 20
     let stage = 2
     let speed = 0
@@ -77,9 +76,9 @@ export function IrisOrb({ mood, ripple }: IrisOrbProps) {
       const center = side ? { x: width * 0.775, y: height * 0.5 } : { x: width * 0.5, y: Math.max(64 + height * 0.09, height * 0.18) }
       const unit = side ? Math.min(width * 0.1, height * 0.19) : Math.min(width * 0.15, height * 0.055)
       // Placing wipes the drawing, so it happens only right before the next one.
-      if (resized) metal.place({ width, height, center, reach: unit * 2.2, level })
+      if (resized) metal?.place({ width, height, center, reach: unit * 2.2, level })
       resized = false
-      metal.draw({
+      metal?.draw({
         stage,
         time,
         center,
@@ -90,14 +89,24 @@ export function IrisOrb({ mood, ripple }: IrisOrbProps) {
     }
     const observer = new ResizeObserver(() => { resized = true })
     observer.observe(holder)
-    frame = requestAnimationFrame(render)
+    const asked = performance.now()
+    prepareIris().then((ready) => {
+      if (closed || !ready) return
+      ;({ canvas, metal } = ready)
+      holder.append(canvas)
+      // Usually ready long before; a visitor who was faster sees it fade in.
+      if (performance.now() - asked > 100) canvas.animate({ opacity: [0, 1] }, 700)
+      last = performance.now()
+      frame = requestAnimationFrame(render)
+    })
     // The page's own moving background is hidden behind this, so it can rest.
     document.documentElement.setAttribute("data-backdrop-covered", "")
     return () => {
+      closed = true
       document.documentElement.removeAttribute("data-backdrop-covered")
       cancelAnimationFrame(frame)
       observer.disconnect()
-      canvas.remove()
+      canvas?.remove()
     }
   }, [])
 

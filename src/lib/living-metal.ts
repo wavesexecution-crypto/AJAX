@@ -321,8 +321,12 @@ export function createPacer() {
   }
 }
 
-/** Returns null where the browser can't draw it. The canvas positions itself inside the stage. */
-export function createLivingMetal(canvas: HTMLCanvasElement): LivingMetal | null {
+/**
+ * Gives null where the browser can't draw it. The canvas positions itself inside
+ * the stage. Preparing takes about a second on a first visit, so the browser does
+ * it to one side while the page carries on.
+ */
+export async function createLivingMetal(canvas: HTMLCanvasElement): Promise<LivingMetal | null> {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, powerPreference: "high-performance" })
   if (!gl) return null
   canvas.style.position = "absolute"
@@ -343,6 +347,12 @@ export function createLivingMetal(canvas: HTMLCanvasElement): LivingMetal | null
   }
   // Both are started before either is waited for, so they can be prepared side by side.
   const programs = [build(SCOUT), build(FRAGMENT)]
+  // Asking for a result too early would make the whole page wait for it.
+  const aside = gl.getExtension("KHR_parallel_shader_compile")
+  if (aside) {
+    const busy = () => programs.some((program) => program && gl.getProgramParameter(program, aside.COMPLETION_STATUS_KHR) === false)
+    while (busy()) await new Promise((done) => setTimeout(done, 30))
+  }
   const passes: { program: WebGLProgram; at: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> }[] = []
   for (const program of programs) {
     if (!program) return null
