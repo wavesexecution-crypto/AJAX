@@ -1,0 +1,35 @@
+/* The guides' reading layout. */
+.guide { max-width: 1228px; margin: 0 auto; padding: 0 24px 96px; font-size: 18px; line-height: 1.7; color: #d4d4d4; }
+.guide header { display: grid; grid-template-columns: 1.35fr 1fr; gap: 40px; align-items: center; padding: 136px 0 64px; }
+.guide header img { width: 100%; height: auto; }
+.guide h1, .guide h2 { font-family: var(--font-serif); font-weight: 300; letter-spacing: -0.02em; color: #fff; text-wrap: balance; }
+.guide h1 { font-size: clamp(40px, 6vw, 76px); line-height: 1.04; }
+.guide h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.15; margin-bottom: 20px; }
+.guide .sub { margin: 22px 0 0; font-size: 22px; color: #a3a3a3; }
+.guide .by { margin: 30px 0 0; font-size: 15px; color: #a3a3a3; }
+.guide > p { font-size: 21px; color: #fff; }
+.guide p { margin-bottom: 18px; }
+.guide > :not(header) { max-width: 664px; margin-inline: auto; }
+.guide section { padding-top: 64px; }
+.guide b { font-weight: 600; color: #fff; }
+.guide a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.guide a:focus-visible { outline: 2px solid rgb(255 255 255 / 0.7); outline-offset: 3px; }
+.guide ul, .guide ol { margin-bottom: 22px; padding-left: 24px; }
+.guide ul { list-style: disc; }
+.guide ol { list-style: decimal; }
+.guide li { margin-bottom: 10px; padding-left: 6px; }
+.guide li::marker { color: #a3a3a3; }
+.guide .ampl { margin-top: 64px; padding: 40px; border-radius: 24px; background: var(--color-ampl-paper); color: var(--color-ampl-ink); }
+.guide .ampl :is(h2, b, a) { color: var(--color-ampl-deep); }
+.guide .ampl a:focus-visible { outline-color: var(--color-ampl-deep); }
+.guide .act { display: flex; flex-wrap: wrap; align-items: center; gap: 26px; margin: 30px 0; }
+.guide .btn { padding: 10px 26px; border-radius: 99px; background: #fff; color: #000; font-size: 16px; font-weight: 500; text-decoration: none; }
+.guide .btn:hover { background: rgb(255 255 255 / 0.85); }
+
+@media (max-width: 760px) {
+  .guide { font-size: 17px; }
+  .guide header { grid-template-columns: 1fr; gap: 24px; padding-top: 88px; }
+  .guide header img { order: -1; max-width: 300px; margin: 0 auto; }
+  .guide > p { font-size: 19px; }
+  .guide > .ampl { margin-inline: -8px; padding: 28px 22px; }
+}

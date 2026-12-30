@@ -185,6 +185,7 @@ export function SiteFooter() {
             { label: "Home", href: sectionHref("hero") },
             { label: "Products", href: sectionHref("products") },
             { label: "Services", href: sectionHref("services") },
+            { label: "Guide: replacing Excel", href: "/guides/replace-excel-with-custom-dashboard/" },
           ],
         },
         {

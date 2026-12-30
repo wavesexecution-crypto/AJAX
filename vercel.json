@@ -3,7 +3,7 @@
   "regions": ["bom1"],
   "headers": [
     {
-      "source": "/((?!assets/|robots\\.txt|sitemap\\.xml|favicon\\.svg|og-image\\.jpg).+)",
+      "source": "/((?!assets/|guides/|robots\\.txt|sitemap\\.xml|favicon\\.svg|og-image\\.jpg).+)",
       "headers": [
         {
           "key": "X-Robots-Tag",

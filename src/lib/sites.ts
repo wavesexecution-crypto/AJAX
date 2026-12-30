@@ -11,8 +11,11 @@ export const STORE_URL = live ? "https://seai.store/" : "/store.html"
 
 const onStore = /(^|\.)seai\.store$/.test(hostname) || pathname === "/store.html"
 
+/** Guides are pages of their own on the company site. */
+const onGuide = pathname.startsWith("/guides/")
+
 /** Where a section lives: a plain hash on this site, or the other site's address. */
 export function sectionHref(id: string): string {
   if (id === "products") return onStore ? "#products" : STORE_URL
-  return onStore ? (id === "hero" ? MAIN_URL : `${MAIN_URL}#${id}`) : `#${id}`
+  return onStore || onGuide ? (id === "hero" ? MAIN_URL : `${MAIN_URL}#${id}`) : `#${id}`
 }
