@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { CaseStudySection } from "@/components/case-study-section"
 import { ProcessSection } from "@/components/process-section"
+import { SeaiSymbol } from "@/components/seai-symbol"
 import { ServicesSection } from "@/components/services-section"
 import { SiteBackground, SiteFooter, SiteNav } from "@/components/site-layout"
 import { COMPLIANCE_PATH, REGISTER_PATH } from "@/data/case-studies"
@@ -95,8 +96,13 @@ export default function App() {
           <div className="relative z-10 w-full px-6 py-16 lg:px-12 lg:py-24">
             {/* Wordmark + proposition */}
             <div>
-              <h1 className="text-[clamp(64px,15vw,180px)] font-serif font-light leading-none tracking-tight text-white">
-                Seai.
+              <h1 className="text-[clamp(64px,15vw,180px)] font-serif font-light leading-none tracking-tight whitespace-nowrap text-white">
+                Se
+                {/* Zero-size box on the baseline, so the symbol sits in the round part of the "a" at any size. */}
+                <span className="relative inline-block">
+                  <SeaiSymbol className="absolute bottom-[0.062em] left-[0.183em] h-[0.145em] w-[0.101em] opacity-10" />
+                </span>
+                ai.
               </h1>
               <p className="mt-4 text-xs font-mono uppercase tracking-widest text-white/50">
                 Automation Service Business
